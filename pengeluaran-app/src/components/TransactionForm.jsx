@@ -1,3 +1,6 @@
+import { ask } from '../lib/ask'
+import Icon from './Icon'
+import Sprite from '../world/Sprite'
 import { useEffect, useMemo, useState } from 'react'
 import { todayISO } from '../lib/format'
 import { PEOPLE } from '../config/people'
@@ -68,18 +71,18 @@ export default function TransactionForm({ categories, subcategories, wallets, in
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h3>{isEdit ? '✏️ Edit Transaksi' : '➕ Catat Transaksi'}</h3>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <h3>{isEdit ? 'Ubah transaksi' : 'Catat transaksi'}</h3>
+          <button className="icon-btn" onClick={onClose} aria-label="Tutup"><Icon name="close" /></button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="field">
             <div className="type-toggle">
               <button type="button" className={type === 'expense' ? 'active expense' : ''} onClick={() => setType('expense')}>
-                💸 Pengeluaran
+                Pengeluaran
               </button>
               <button type="button" className={type === 'income' ? 'active income' : ''} onClick={() => setType('income')}>
-                💰 Pemasukan
+                Pemasukan
               </button>
             </div>
           </div>
@@ -95,7 +98,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
                   style={person === p.id ? { background: p.color, borderColor: p.color } : {}}
                   onClick={() => setPerson(p.id)}
                 >
-                  <span className="person-emoji">{p.icon}</span>
+                  <Sprite id={p.id} size={34} />
                   {p.name}
                 </button>
               ))}
@@ -130,7 +133,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
                   style={categoryId === c.id ? { background: c.color } : {}}
                   onClick={() => setCategoryId(c.id)}
                 >
-                  <span className="cat-icon" style={{ background: categoryId === c.id ? 'rgba(255,255,255,0.25)' : c.color + '22' }}>
+                  <span className="cat-icon" style={{ background: categoryId === c.id ? 'rgba(255,255,255,0.25)' : c.color + '38' }}>
                     {c.icon}
                   </span>
                   {c.name}
@@ -177,13 +180,13 @@ export default function TransactionForm({ categories, subcategories, wallets, in
               className="btn btn-danger"
               style={{ width: '100%', marginTop: 10 }}
               onClick={async () => {
-                if (confirm('Hapus transaksi ini?')) {
+                if (await ask('Hapus transaksi ini?')) {
                   await onDelete(initial.id)
                   onClose()
                 }
               }}
             >
-              🗑️ Hapus Transaksi
+              Hapus transaksi
             </button>
           )}
         </form>

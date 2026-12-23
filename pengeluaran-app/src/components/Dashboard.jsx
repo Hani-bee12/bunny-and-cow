@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react'
 import CategoryPie from './CategoryPie'
 import { formatRupiah, formatRupiahShort } from '../lib/format'
 import { PEOPLE } from '../config/people'
-import WrappedView from './WrappedView'
+import { walletBalances, billStatus, inYM, isAlloc } from '../lib/money'
+import PersonToggle from './PersonToggle'
+import { BillRow, PaySheet } from './Tagihan'
+import Icon, { Head } from './Icon'
+import Sprite from '../world/Sprite'
+import { CATEGORY_SCENES } from '../config/categoryScenes'
+import CountUp from './CountUp'
 import BunnyCowScene from './BunnyCowScene'
 import { CATEGORY_CUSTOM_IMAGES } from '../config/categoryImages'
 
@@ -53,360 +59,131 @@ function getBudgetMood(value, budget, name) {
   ]) }
 }
 
-import { CATEGORY_SCENES } from '../config/categoryScenes'
+export default function Dashboard({ data, year, month, streak = 0, loggedToday = false, inboxCount, onHistory, onNavigate, onChat, onPhoto, onInbox, onTransfer, onWrapped }) {
+  const { transactions, categories, wallets } = data
+  const [person, setPerson] = useState('all')
+  const [story, setStory] = useState(null)
+  const [pay, setPay] = useState(null)
 
-export default function Dashboard({ transactions, categories, wallets, year, month, onNavigateHistory }) {
-  const [personToggle, setPersonToggle] = useState('all')
-  const [showWrapped, setShowWrapped] = useState(false)
-  const [categoryStory, setCategoryStory] = useState(null)
-  const [bursts, setBursts] = useState([])
-  const [mascot, setMascot] = useState(null)
+  const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories])
+  const monthTx = useMemo(() => transactions.filter((t) => inYM(t.date, year, month)), [transactions, year, month])
+  const shown = useMemo(() => (person === 'all' ? monthTx : monthTx.filter((t) => t.person === person)), [monthTx, person])
 
-  const PARTICLES = ['✨', '💖', '⭐', '🎉', '💫', '🌸']
-
-  const popEffect = (e, emoji) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const cx = rect.left + rect.width / 2
-    const cy = rect.top + rect.height / 2
-    const id = Date.now() + Math.random()
-    const particles = Array.from({ length: 10 }, (_, i) => ({
-      id: i,
-      emoji: PARTICLES[Math.floor(Math.random() * PARTICLES.length)],
-      angle: (360 / 10) * i + Math.random() * 20,
-      dist: 50 + Math.random() * 40,
-    }))
-    setBursts((b) => [...b, { id, x: cx, y: cy, particles }])
-    setTimeout(() => setBursts((b) => b.filter((burst) => burst.id !== id)), 800)
-
-    setMascot({ id, x: cx, y: cy, emoji: emoji || '🐰' })
-    setTimeout(() => setMascot((m) => (m?.id === id ? null : m)), 700)
+  const sum = (list) => {
+    const r = { income: 0, expense: 0, alloc: 0 }
+    for (const t of list) r[t.type === 'income' ? 'income' : isAlloc(catMap, t) ? 'alloc' : 'expense'] += Number(t.amount)
+    return { ...r, net: r.income - r.expense - r.alloc }
   }
-
-  const handleCardTap = (e, emoji, navPreset) => {
-    popEffect(e, emoji)
-    if (navPreset) setTimeout(() => onNavigateHistory?.(navPreset), 350)
-  }
-
-  const monthTx = useMemo(() => {
-    return transactions.filter((t) => {
-      const d = new Date(t.date)
-      return d.getFullYear() === year && d.getMonth() === month
-    })
-  }, [transactions, year, month])
-
-  const filteredTx = useMemo(() => {
-    if (personToggle === 'all') return monthTx
-    return monthTx.filter((t) => t.person === personToggle)
-  }, [monthTx, personToggle])
-
-  const catMap = useMemo(() => {
+  const tot = sum(shown)
+  const pie = useMemo(() => {
     const m = {}
-    categories.forEach((c) => { m[c.id] = c })
-    return m
-  }, [categories])
-
-  const totals = useMemo(() => {
-    let income = 0, expenseConsumptive = 0, allocation = 0
-    for (const t of filteredTx) {
-      const cat = catMap[t.category_id]
-      if (t.type === 'income') {
-        income += Number(t.amount)
-      } else if (cat?.is_allocation) {
-        allocation += Number(t.amount)
-      } else {
-        expenseConsumptive += Number(t.amount)
-      }
+    for (const t of shown) {
+      const c = catMap[t.category_id]
+      if (t.type !== 'expense' || c?.is_allocation) continue
+      const k = c?.id || 'x'
+      m[k] ||= { id: k, name: c?.name || 'Tanpa kategori', icon: c?.icon || '✨', color: c?.color || '#8F88A6', budget: Number(c?.budget_amount) || 0, value: 0 }
+      m[k].value += Number(t.amount)
     }
-    return { income, expenseConsumptive, allocation, net: income - expenseConsumptive - allocation }
-  }, [filteredTx, catMap])
+    // satu keluarga warna: yang terbesar paling tegas, sisanya memudar
+    return Object.values(m).sort((a, b) => b.value - a.value).map((d, i) => ({ ...d, tone: `color-mix(in srgb, var(--primary) ${[100, 68, 50, 38, 29, 22, 16][Math.min(i, 6)]}%, var(--page2))` }))
+  }, [shown, catMap])
 
-  const pieData = useMemo(() => {
-    const sums = {}
-    for (const t of filteredTx) {
-      const cat = catMap[t.category_id]
-      if (t.type !== 'expense' || cat?.is_allocation) continue
-      const key = cat?.id || 'unknown'
-      if (!sums[key]) sums[key] = { name: cat?.name || 'Lainnya', icon: cat?.icon || '✨', color: cat?.color || '#B0AEC7', budget: cat?.budget_amount || null, value: 0 }
-      sums[key].value += Number(t.amount)
-    }
-    return Object.values(sums).sort((a, b) => b.value - a.value)
-  }, [filteredTx, catMap])
+  const bills = billStatus(data.bills, transactions, year, month).filter((b) => !b.paid)
+  const total = Object.values(walletBalances(wallets, transactions, data.transfers, person)).reduce((a, b) => a + b, 0)
+  const rows = PEOPLE.map((p) => ({ p, t: sum(monthTx.filter((x) => x.person === p.id)) })).map((r) => ({ ...r, out: r.t.expense + r.t.alloc }))
+  const house = rows.reduce((a, r) => a + r.out, 0)
+  const maxBar = Math.max(1, ...rows.flatMap((r) => [r.t.income, r.out]))
+  const lead = rows[0].out >= rows[1].out ? rows[0] : rows[1]
 
-  const allocBreakdown = useMemo(() => {
-    const sums = {}
-    for (const t of filteredTx) {
-      const cat = catMap[t.category_id]
-      if (t.type !== 'expense' || !cat?.is_allocation) continue
-      const key = cat.id
-      if (!sums[key]) sums[key] = { name: cat.name, color: cat.color, icon: cat.icon, value: 0 }
-      sums[key].value += Number(t.amount)
-    }
-    return Object.values(sums).sort((a, b) => b.value - a.value)
-  }, [filteredTx, catMap])
-
-  const budgetStatus = useMemo(() => {
-    let over = 0, near = 0
-    pieData.forEach((d) => {
-      if (!d.budget) return
-      const ratio = d.value / d.budget
-      if (ratio >= 1) over += 1
-      else if (ratio >= 0.7) near += 1
-    })
-    return { over, near }
-  }, [pieData])
-
-  const personTotals = useMemo(() => {
-    const totals = {}
-    PEOPLE.forEach((p) => { totals[p.id] = { income: 0, expense: 0, allocation: 0 } })
-    let unassigned = 0
-    for (const t of monthTx) {
-      const cat = catMap[t.category_id]
-      if (!t.person || !totals[t.person]) { unassigned += 1; continue }
-      if (t.type === 'income') totals[t.person].income += Number(t.amount)
-      else if (cat?.is_allocation) totals[t.person].allocation += Number(t.amount)
-      else totals[t.person].expense += Number(t.amount)
-    }
-    return { totals, unassigned }
-  }, [monthTx, catMap])
-
-  const walletBalances = useMemo(() => {
-    const bal = {}
-    wallets.forEach((w) => { bal[w.id] = 0 })
-    const source = personToggle === 'all' ? transactions : transactions.filter((t) => t.person === personToggle)
-    for (const t of source) {
-      if (!(t.wallet_id in bal)) continue
-      bal[t.wallet_id] += t.type === 'income' ? Number(t.amount) : -Number(t.amount)
-    }
-    return bal
-  }, [transactions, wallets, personToggle])
+  const openStory = (d) => {
+    const who = person === 'all' ? 'Bunny & Cow' : PEOPLE.find((p) => p.id === person).name
+    setStory({ ...d, scene: CATEGORY_SCENES[d.name] || { piggy: '✨', cow: '✨' }, image: CATEGORY_CUSTOM_IMAGES[d.name] || null, main: `${who} menghabiskan ${formatRupiah(d.value)} untuk ${d.name}`, sub: (person === 'all' && getBudgetMood(d.value, d.budget, who)?.line) || CATEGORY_QUIPS[d.name] || 'Semoga pengeluarannya selalu bermanfaat ya!' })
+  }
+  const tile = (cls, icon, label, value, preset) => (
+    <button type="button" className={`stat ${cls}`} onClick={() => onHistory(preset)}>
+      <span><Icon name={icon} size={20} />{label}</span><b className="num"><CountUp value={value} format={formatRupiahShort} /></b>
+    </button>
+  )
 
   return (
     <div>
-      <div style={{ textAlign: 'center' }}>
-        <button className="wrapped-launch-btn" onClick={() => setShowWrapped(true)}>
-          🎉 Lihat Wrapped Bunny &amp; Cow
-        </button>
+      {inboxCount > 0 && <button type="button" className="inbox-banner" onClick={onInbox}><Icon name="inbox" size={30} /><span><b>{inboxCount} notif bank menunggu</b><small>Cek sebentar, lalu simpan</small></span><Icon name="right" /></button>}
+
+      <div className="quick">
+        <button onClick={onChat}><Icon name="chat" size={30} />Ketik</button>
+        <button onClick={onPhoto}><Icon name="camera" size={30} />Foto struk</button>
+        <button onClick={onInbox}><Icon name="bell" size={30} />Notif bank</button>
+        <button onClick={onTransfer}><Icon name="transfer" size={30} />Pindah</button>
       </div>
 
-      <div className="field" style={{ marginBottom: 16 }}>
-        <div className="person-toggle">
-          <button
-            type="button"
-            className={personToggle === 'all' ? 'active all' : ''}
-            onClick={() => setPersonToggle('all')}
-          ><span className="emo">👫</span> Semua</button>
-          {PEOPLE.map((p) => (
-            <button
-              type="button"
-              key={p.id}
-              className={personToggle === p.id ? 'active' : ''}
-              style={personToggle === p.id ? { background: p.color } : {}}
-              onClick={() => setPersonToggle(p.id)}
-            ><span className="emo">{p.icon}</span> {p.name}</button>
-          ))}
-        </div>
+      <div className={`streak ${loggedToday ? 'done' : ''}`}>
+        <Icon name="fire" size={34} />
+        <div><b>{streak > 0 ? `${streak} hari berturut-turut` : 'Mulai streak hari ini'}</b><small>{loggedToday ? 'Hari ini sudah tercatat. Bunganya nambah di atas.' : streak > 0 ? 'Catat satu hari ini supaya bunganya tidak layu.' : 'Tiap hari nyatet, satu bunga tumbuh di atas.'}</small></div>
+        <span className="streak-week" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < Math.min(7, streak) ? 'on' : ''} />)}</span>
       </div>
 
-      <div className="summary-grid">
-        <button type="button" className="summary-card income tappable" onClick={(e) => handleCardTap(e, '💰', { type: 'income' })}>
-          <span className="deco">💰</span>
-          <span className="mini-sparkle s1">✨</span>
-          <span className="mini-sparkle s2">💫</span>
-          <div className="label">💰 Pemasukan</div>
-          <div className="value num">{formatRupiahShort(totals.income)}</div>
-        </button>
-        <button type="button" className="summary-card expense tappable" onClick={(e) => handleCardTap(e, '💸', { type: 'expense', kind: 'consumptive' })}>
-          <span className="deco">💸</span>
-          <span className="mini-sparkle s1">🌟</span>
-          <span className="mini-sparkle s2">💗</span>
-          <div className="label">💸 Pengeluaran</div>
-          <div className="value num">{formatRupiahShort(totals.expenseConsumptive)}</div>
-        </button>
-        <button type="button" className="summary-card alloc tappable" onClick={(e) => handleCardTap(e, '🌱', { kind: 'allocation' })}>
-          <span className="deco">🌱</span>
-          <span className="mini-sparkle s1">🍀</span>
-          <span className="mini-sparkle s2">✨</span>
-          <div className="label">🌱 Alokasi</div>
-          <div className="value num">{formatRupiahShort(totals.allocation)}</div>
-        </button>
+      <PersonToggle value={person} onChange={setPerson} />
+      <div className="stats">
+        {tile('income', 'arrowDown', 'Masuk', tot.income, { type: 'income', person })}
+        {tile('expense', 'arrowUp', 'Keluar', tot.expense, { type: 'expense', kind: 'consumptive', person })}
+        {tile('alloc', 'leaf', 'Alokasi', tot.alloc, { kind: 'allocation', person })}
+        {tile(tot.net < 0 ? 'net minus' : 'net', 'coins', 'Sisa', tot.net, { person })}
       </div>
 
-      <div className="net-banner">
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-soft)' }}>Sisa bulan ini</span>
-        <span className={'value num ' + (totals.net >= 0 ? 'pos' : 'neg')}>
-          {totals.net >= 0 ? '+' : ''}{formatRupiah(totals.net)}
-        </span>
-      </div>
+      {bills.length > 0 && <>
+        <Head icon="repeat" side={<button className="link" onClick={() => onNavigate('plan', 'bills')}>Semua</button>}>Jadwal terdekat</Head>
+        <div className="bill-list">{bills.slice(0, 3).map((b) => <BillRow key={b.id} b={b} onPay={setPay} />)}</div>
+      </>}
 
+      <Head icon="chart">Ke mana uangnya pergi</Head>
       <div className="card">
-        <div className="section-head" style={{ margin: 0, marginBottom: 8 }}>
-          <h3>🍩 Pengeluaran Konsumtif per Kategori</h3>
-        </div>
-        <CategoryPie data={pieData} />
-        {pieData.length > 0 && (
-          <div style={{ marginTop: 8 }}>
-            {(() => {
-              const totalConsumptive = pieData.reduce((sum, d) => sum + d.value, 0)
-              return pieData.map((d) => {
-                const showBudget = personToggle === 'all' && d.budget
-                const pct = showBudget ? Math.min((d.value / d.budget) * 100, 100) : (d.value / pieData[0].value) * 100
-                const sharePct = totalConsumptive > 0 ? (d.value / totalConsumptive) * 100 : 0
-                const barColor = showBudget
-                  ? (d.value >= d.budget ? 'var(--expense)' : d.value / d.budget >= 0.7 ? '#FFB648' : 'var(--income)')
-                  : d.color
-                return (
-                  <button
-                    type="button"
-                    key={d.name}
-                    className="cat-row cat-row-tappable"
-                    onClick={() => {
-                      const personLabel = personToggle === 'all' ? 'Bunny & Cow' : PEOPLE.find((p) => p.id === personToggle)?.name || 'Bunny & Cow'
-                      const budgetMood = getBudgetMood(d.value, d.budget, personLabel)
-                      setCategoryStory({
-                        icon: d.icon,
-                        color: d.color,
-                        scene: CATEGORY_SCENES[d.name] || { piggy: '✨', cow: '✨' },
-                        customImage: CATEGORY_CUSTOM_IMAGES[d.name] || null,
-                        mainLine: `${personLabel} telah menghabiskan ${formatRupiah(d.value)} untuk ${d.name} bulan ini!`,
-                        subLine: budgetMood?.line || CATEGORY_QUIPS[d.name] || 'Semoga pengeluarannya selalu bermanfaat ya! ✨',
-                      })
-                    }}
-                  >
-                    <span className="cat-icon" style={{ background: d.color + '22' }}>●</span>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {d.name}
-                        <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-faint)' }}>{sharePct.toFixed(0)}%</span>
-                      </div>
-                      <div className="cat-bar-track">
-                        <div className="cat-bar-fill" style={{ width: `${pct}%`, background: barColor }} />
-                      </div>
-                      {showBudget && (
-                        <div style={{ fontSize: 10.5, color: 'var(--ink-faint)', marginTop: 2, fontWeight: 600 }}>
-                          {formatRupiahShort(d.value)} / {formatRupiahShort(d.budget)} budget
-                        </div>
-                      )}
-                    </div>
-                    <div className="num" style={{ fontWeight: 700, fontSize: 13 }}>{formatRupiahShort(d.value)}</div>
-                  </button>
-                )
-              })
-            })()}
-          </div>
-        )}
+        <CategoryPie data={pie} />
+        {pie.map((d) => {
+          const bud = person === 'all' && d.budget
+          const r = bud ? d.value / d.budget : d.value / pie[0].value
+          const col = bud ? (r >= 1 ? 'var(--expense)' : r >= 0.8 ? 'var(--warn)' : 'color-mix(in srgb, var(--primary) 50%, var(--page2))') : d.tone
+          return (
+            <button type="button" key={d.id} className="cat-row" onClick={() => openStory(d)}>
+              <span className="cat-icon">{d.icon}</span>
+              <span className="cat-mid"><span className="cat-line"><b>{d.name}</b><b className="num">{formatRupiahShort(d.value)}</b></span>
+                <span className="bar"><i style={{ width: `${Math.min(r, 1) * 100}%`, background: col }} /></span>
+                <small>{Math.round((d.value / tot.expense) * 100)}% dari belanja{bud ? (r >= 1 ? <b className="over">, lewat {formatRupiahShort(d.value - d.budget)}</b> : `, budget ${formatRupiahShort(d.budget)}`) : ''}</small></span>
+            </button>
+          )
+        })}
       </div>
 
-      {allocBreakdown.length > 0 && (
-        <>
-          <div className="section-head">
-            <h3>🌱 Alokasi (Tabungan &amp; Investasi)</h3>
-            <span className="hint">Dipisah dari pengeluaran konsumtif</span>
-          </div>
-          <div className="card">
-            {allocBreakdown.map((d) => (
-              <div key={d.name} className="cat-row">
-                <span className="cat-icon" style={{ background: d.color + '22' }}>{d.icon}</span>
-                <div style={{ flex: 1, fontWeight: 600, fontSize: 13.5 }}>{d.name}</div>
-                <div className="num" style={{ fontWeight: 700, fontSize: 13, color: 'var(--alloc)' }}>{formatRupiahShort(d.value)}</div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {personToggle === 'all' && (
-        <>
-          <div className="section-head">
-            <h3>👫 Bunny vs Cow Bulan Ini</h3>
-            {personTotals.unassigned > 0 && (
-              <span className="hint">{personTotals.unassigned} transaksi belum ditandai</span>
-            )}
-          </div>
-          <div className="person-summary-grid">
-            {PEOPLE.map((p) => {
-              const t = personTotals.totals[p.id]
-              const net = t.income - t.expense - t.allocation
-              return (
-                <button
-                  type="button"
-                  key={p.id}
-                  className="person-summary-card tappable"
-                  style={{ background: `linear-gradient(135deg, ${p.color}, ${p.color}CC)` }}
-                  onClick={(e) => handleCardTap(e, p.icon, { person: p.id })}
-                >
-                  <span className="deco">{p.icon}</span>
-                  <div className="pname">{p.icon} {p.name}</div>
-                  <div className="person-summary-row"><span>💰 Pemasukan</span><span className="val">{formatRupiahShort(t.income)}</span></div>
-                  <div className="person-summary-row"><span>💸 Pengeluaran</span><span className="val">{formatRupiahShort(t.expense)}</span></div>
-                  <div className="person-summary-row"><span>🌱 Alokasi</span><span className="val">{formatRupiahShort(t.allocation)}</span></div>
-                  <div className="person-summary-row" style={{ borderTop: '1px solid rgba(255,255,255,0.3)', marginTop: 8, paddingTop: 8 }}>
-                    <span>Sisa</span><span className="val">{net >= 0 ? '+' : ''}{formatRupiahShort(net)}</span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-
-      <div className="section-head">
-        <h3>👛 Saldo Dompet</h3>
-      </div>
-      <div className="wallet-grid">
-        {wallets.map((w) => (
-          <div key={w.id} className="wallet-card" style={{ background: `linear-gradient(135deg, ${w.color}, ${w.color}CC)` }}>
-            <span className="deco">{w.icon}</span>
-            <div className="wname">{w.icon} {w.name}</div>
-            <div className="wbal num">{formatRupiah(walletBalances[w.id] || 0)}</div>
-          </div>
-        ))}
-      </div>
-
-      {showWrapped && (
-        <WrappedView transactions={transactions} categories={categories} onClose={() => setShowWrapped(false)} />
-      )}
-
-      {bursts.map((burst) => (
-        <div key={burst.id} className="confetti-burst-wrap" style={{ left: burst.x, top: burst.y }}>
-          {burst.particles.map((p) => (
-            <span
-              key={p.id}
-              className="confetti-particle"
-              style={{
-                '--angle': `${p.angle}deg`,
-                '--dist': `${p.dist}px`,
-              }}
-            >{p.emoji}</span>
+      {person === 'all' && <>
+        <Head icon="users">Siapa menanggung apa</Head>
+        <div className="card">
+          <p className="lead">{house > 0 ? <>Rumah tangga keluar <b>{formatRupiahShort(house)}</b>. {lead.p.name} menanggung <b>{Math.round((lead.out / house) * 100)}%</b>.</> : 'Belum ada pengeluaran bulan ini.'}</p>
+          {house > 0 && <div className="split">{rows.map(({ p, out }) => <i key={p.id} style={{ width: `${(out / house) * 100}%`, background: p.color }} />)}</div>}
+          {rows.map(({ p, t, out }) => (
+            <button type="button" key={p.id} className="member" onClick={() => onHistory({ person: p.id })}>
+              <Sprite id={p.id} size={38} />
+              <span className="member-mid">
+                <span className="cat-line"><b>{p.name}</b><b className="num" style={{ color: t.net >= 0 ? 'var(--income)' : 'var(--expense)' }}>{t.net >= 0 ? '+' : '−'}{formatRupiahShort(Math.abs(t.net))}</b></span>
+                <span className="mbar"><small>Masuk</small><span className="bar"><i style={{ width: `${(t.income / maxBar) * 100}%`, background: 'var(--income)' }} /></span><small className="num">{formatRupiahShort(t.income)}</small></span>
+                <span className="mbar"><small>Keluar</small><span className="bar"><i style={{ width: `${(out / maxBar) * 100}%`, background: p.color }} /></span><small className="num">{formatRupiahShort(out)}</small></span>
+              </span>
+            </button>
           ))}
         </div>
-      ))}
+      </>}
 
-      {mascot && (
-        <div className="mascot-pop" style={{ left: mascot.x, top: mascot.y }}>
-          {mascot.emoji}
-        </div>
-      )}
-      {categoryStory && (
-        <div
-          className="wrapped-overlay category-story"
-          style={{ background: `linear-gradient(160deg, ${categoryStory.color}, ${categoryStory.color}CC)` }}
-          onClick={() => setCategoryStory(null)}
-        >
-          <button className="modal-close wrapped-close" onClick={() => setCategoryStory(null)}>✕</button>
+      <button type="button" className="hero-card tap" onClick={() => onNavigate('profile')}>
+        <small>Total saldo rekening</small><b className="num big"><CountUp value={total} format={formatRupiah} /></b><small className="go">Lihat rekening <Icon name="right" size={16} /></small>
+      </button>
 
-          <div className="category-story-scene">
-            {categoryStory.customImage ? (
-              <img src={categoryStory.customImage} alt="" className="category-story-photo" />
-            ) : (
-              <BunnyCowScene color={categoryStory.color} piggyProp={categoryStory.scene.piggy} cowProp={categoryStory.scene.cow} />
-            )}
-          </div>
+      <button type="button" className="wrap-ticket" onClick={onWrapped}><Sprite id="piggy" size={40} /><span><b>Pasar Malam Wrapped</b><small>8 stan, angkanya punya kalian</small></span><em>Main</em></button>
 
-          <div className="wrapped-slide-content category-text-overlay" onClick={(e) => e.stopPropagation()}>
-            <h1>{categoryStory.mainLine}</h1>
-            <p>{categoryStory.subLine}</p>
-          </div>
-          <div className="wrapped-nav-hint">Tap di mana aja buat nutup</div>
+      {pay && <PaySheet bill={pay} data={data} onClose={() => setPay(null)} />}
+      {story && (
+        <div className="wrapped-overlay" onClick={() => setStory(null)}>
+          <button className="icon-btn wrapped-close" onClick={() => setStory(null)} aria-label="Tutup"><Icon name="close" /></button>
+          <div className="category-story-scene">{story.image ? <img src={story.image} alt="" className="category-story-photo" /> : <BunnyCowScene piggyProp={story.scene.piggy} cowProp={story.scene.cow} />}</div>
+          <div className="wrapped-slide-content"><h1>{story.main}</h1><p>{story.sub}</p></div>
+          <div className="wrapped-nav-hint">Ketuk di mana saja untuk menutup</div>
         </div>
       )}
     </div>

@@ -98,3 +98,11 @@ sederhana), tinggal bilang — bisa ditambahkan belakangan tanpa mengubah strukt
 Kategori awal ada di `supabase/schema.sql`. Tapi setelah app jalan, kategori & subkategori
 juga bisa ditambah/dihapus langsung dari tab **Pengaturan** di dalam aplikasinya — tidak
 perlu sentuh database manual lagi.
+
+
+## Update v3
+Jalankan `supabase/migration_v3_tagihan_transfer_notif.sql` sekali di Supabase SQL Editor untuk mengaktifkan jadwal rutin, pindah uang, saldo awal rekening, dan notif bank.
+Ikon: pixelarticons (MIT). Huruf: Jersey 15 dan Plus Jakarta Sans (OFL). Pembaca struk: tesseract.js (Apache-2.0).
+
+## Versi coba
+`npm install` lalu `npm run demo` membuka aplikasi dengan data contoh, tanpa Supabase. `npm run build:demo` menghasilkan satu file HTML di `dist-demo/`.

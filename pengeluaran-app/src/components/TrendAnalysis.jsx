@@ -1,3 +1,4 @@
+import Sprite from '../world/Sprite'
 import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { formatRupiah, formatRupiahShort, todayISO } from '../lib/format'
@@ -110,9 +111,6 @@ export default function TrendAnalysis({ transactions, categories }) {
 
   return (
     <div>
-      <div className="section-head" style={{ marginTop: 0 }}>
-        <h3>📊 Tren &amp; Analisis</h3>
-      </div>
 
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="range-bubble-row">
@@ -142,7 +140,7 @@ export default function TrendAnalysis({ transactions, categories }) {
             type="button"
             className={personToggle === 'all' ? 'active all' : ''}
             onClick={() => setPersonToggle('all')}
-          ><span className="emo">👫</span> Semua</button>
+          ><Sprite id="piggy" size={20} /><Sprite id="cow" size={20} />Berdua</button>
           {PEOPLE.map((p) => (
             <button
               type="button"
@@ -150,7 +148,7 @@ export default function TrendAnalysis({ transactions, categories }) {
               className={personToggle === p.id ? 'active' : ''}
               style={personToggle === p.id ? { background: p.color } : {}}
               onClick={() => setPersonToggle(p.id)}
-            ><span className="emo">{p.icon}</span> {p.name}</button>
+            ><Sprite id={p.id} size={20} />{p.name}</button>
           ))}
         </div>
       </div>
@@ -158,21 +156,21 @@ export default function TrendAnalysis({ transactions, categories }) {
       <div className="card" style={{ marginBottom: 16 }}>
         {chartData.length === 0 ? (
           <div className="empty-state">
-            <div className="emoji">📉</div>
+            
             <p>Belum ada transaksi di rentang tanggal ini.</p>
           </div>
         ) : (
           <div style={{ width: '100%', height: 240 }}>
             <ResponsiveContainer>
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barGap={4}>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--ink-faint)', fontWeight: 700 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: 'var(--ink-faint)' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatRupiahShort(v)} width={50} />
-                <Tooltip formatter={(v) => formatRupiah(v)} contentStyle={{ borderRadius: 14, border: '1px solid var(--border)', fontSize: 12 }} cursor={{ fill: 'var(--bg-alt)' }} />
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={4}>
+                <CartesianGrid stroke="var(--line)" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--ink3)', fontWeight: 700 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: 'var(--ink3)' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatRupiahShort(v)} width={50} />
+                <Tooltip formatter={(v) => formatRupiah(v)} contentStyle={{ background: 'var(--surface)', border: 0, borderRadius: 14, fontSize: 12 }} cursor={{ fill: 'var(--tint)' }} />
                 <Legend wrapperStyle={{ fontSize: 12, fontWeight: 700 }} />
-                <Bar dataKey="Pemasukan" fill="#00D9A3" radius={[8, 8, 0, 0]} />
-                <Bar dataKey="Pengeluaran" fill="#FF3D82" radius={[8, 8, 0, 0]} />
-                <Bar dataKey="Alokasi" fill="#7C5CFF" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="Pemasukan" fill="var(--income)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Pengeluaran" fill="var(--expense)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Alokasi" fill="var(--alloc)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -180,42 +178,38 @@ export default function TrendAnalysis({ transactions, categories }) {
       </div>
 
       <div className="section-head">
-        <h3>💡 Insight Otomatis</h3>
+        <h3>Yang menarik</h3>
       </div>
 
       <div className="insight-grid">
-        <div className="insight-card" style={{ background: 'linear-gradient(135deg, #FF7EB3, #E84393)' }}>
-          <span className="deco">📈</span>
+        <div className="insight-card expense">
           <div className="ic-label">Pengeluaran vs periode sebelumnya</div>
           <div className="ic-value">
             {insights.expenseChangePct === null
               ? 'Belum ada data pembanding'
-              : `${insights.expenseChangePct >= 0 ? '⬆️ Naik' : '⬇️ Turun'} ${Math.abs(insights.expenseChangePct).toFixed(0)}%`}
+              : `${insights.expenseChangePct >= 0 ? 'Naik' : 'Turun'} ${Math.abs(insights.expenseChangePct).toFixed(0)}%`}
           </div>
         </div>
 
-        <div className="insight-card" style={{ background: 'linear-gradient(135deg, #FFB648, #FF8B6A)' }}>
-          <span className="deco">{insights.topCategory?.icon || '🍩'}</span>
+        <div className="insight-card warn">
           <div className="ic-label">Kategori paling boros</div>
           <div className="ic-value">{insights.topCategory ? `${insights.topCategory.icon} ${insights.topCategory.name}` : 'Belum ada data'}</div>
           {insights.topCategory && <div className="ic-sub">{formatRupiah(insights.topCategory.value)}</div>}
         </div>
 
-        <div className="insight-card" style={{ background: 'linear-gradient(135deg, #6C5CE7, #A084F5)' }}>
-          <span className="deco">👫</span>
+        <div className="insight-card alloc">
           <div className="ic-label">Kontribusi Bunny vs Cow</div>
           <div className="ic-value" style={{ fontSize: 13 }}>
             {PEOPLE.map((p) => (
               <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-                <span>{p.icon} {p.name}</span>
+                <span>{p.name}</span>
                 <span className="num">{formatRupiahShort(insights.personSums[p.id]?.expense || 0)}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="insight-card" style={{ background: 'linear-gradient(135deg, #34D9AF, #1E9E86)' }}>
-          <span className="deco">🏆</span>
+        <div className="insight-card income">
           <div className="ic-label">Transaksi terbesar</div>
           <div className="ic-value">
             {insights.biggestTx ? `${insights.biggestTx.catIcon || '✨'} ${insights.biggestTx.catName || 'Lainnya'}` : 'Belum ada data'}

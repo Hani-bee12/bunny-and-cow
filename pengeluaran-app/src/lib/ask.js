@@ -1,0 +1,3 @@
+// Konfirmasi di dalam aplikasi: if (await ask('Hapus ini?')) ...
+export const ask = (text, yes = 'Hapus') => new Promise((done) => window.dispatchEvent(new CustomEvent('bc:ask', { detail: { text, yes, done } })))
+export const DEMO = !!import.meta.env.VITE_DEMO

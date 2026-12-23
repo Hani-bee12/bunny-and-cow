@@ -8,6 +8,10 @@ export function useAppData() {
   const [transactions, setTransactions] = useState([])
   const [startingBalances, setStartingBalances] = useState([])
   const [goals, setGoals] = useState([])
+  const [bills, setBills] = useState([])
+  const [transfers, setTransfers] = useState([])
+  const [inbox, setInbox] = useState([])
+  const [v3, setV3] = useState(true) // false = SQL v3 belum dijalankan; fitur lama tetap jalan
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -35,6 +39,15 @@ export function useAppData() {
       setTransactions(t.data || [])
       setStartingBalances(sb.data || [])
       setGoals(g.data || [])
+      const [b, tr, ib] = await Promise.all([
+        supabase.from('bills').select('*').order('due_day'),
+        supabase.from('transfers').select('*').order('date', { ascending: false }),
+        supabase.from('inbox').select('*').order('created_at', { ascending: false }),
+      ])
+      setV3(!b.error && !tr.error && !ib.error)
+      setBills(b.data || [])
+      setTransfers(tr.data || [])
+      setInbox(ib.data || [])
     } catch (e) {
       console.error(e)
       setError(e.message || 'Gagal memuat data')
@@ -52,6 +65,19 @@ export function useAppData() {
     if (error) throw error
     await refresh()
   }, [refresh])
+
+  const run = useCallback(async (query) => {
+    const { error } = await query
+    if (error) throw error
+    await refresh()
+  }, [refresh])
+  const updateWallet = useCallback((id, p) => run(supabase.from('wallets').update(p).eq('id', id)), [run])
+  const addBill = useCallback((p) => run(supabase.from('bills').insert(p)), [run])
+  const updateBill = useCallback((id, p) => run(supabase.from('bills').update(p).eq('id', id)), [run])
+  const deleteBill = useCallback((id) => run(supabase.from('bills').delete().eq('id', id)), [run])
+  const addTransfer = useCallback((p) => run(supabase.from('transfers').insert(p)), [run])
+  const deleteTransfer = useCallback((id) => run(supabase.from('transfers').delete().eq('id', id)), [run])
+  const deleteInbox = useCallback((id) => run(supabase.from('inbox').delete().eq('id', id)), [run])
 
   const updateTransaction = useCallback(async (id, payload) => {
     const { error } = await supabase.from('transactions').update(payload).eq('id', id)
@@ -143,6 +169,8 @@ export function useAppData() {
 
   return {
     wallets, categories, subcategories, transactions, startingBalances, goals,
+    bills, transfers, inbox, v3,
+    updateWallet, addBill, updateBill, deleteBill, addTransfer, deleteTransfer, deleteInbox,
     loading, error, refresh,
     addTransaction, updateTransaction, deleteTransaction,
     addCategory, updateCategory, deleteCategory,

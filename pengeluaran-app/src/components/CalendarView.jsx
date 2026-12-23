@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { useMemo, useState } from 'react'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
 
@@ -81,8 +82,8 @@ export default function CalendarView({ transactions, year, month }) {
               >
                 {sticker && <span className="cell-sticker">{sticker}</span>}
                 <span className="day-num">{day}</span>
-                {hasIncome && <span className="day-pill income">+{formatRupiahShort(totals.income)}</span>}
-                {hasExpense && <span className="day-pill expense">-{formatRupiahShort(totals.expense)}</span>}
+                {hasIncome && <span className="day-pill income">+{formatRupiahShort(totals.income).replace(/Rp ?/, '')}</span>}
+                {hasExpense && <span className="day-pill expense">-{formatRupiahShort(totals.expense).replace(/Rp ?/, '')}</span>}
               </button>
             )
           })}
@@ -90,7 +91,7 @@ export default function CalendarView({ transactions, year, month }) {
       </div>
 
       <div className="net-banner">
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink-soft)' }}>Total bulan ini</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink2)' }}>Total bulan ini</span>
         <span className="value num pos">+{formatRupiah(monthTotal.income)}</span>
         <span className="value num neg">-{formatRupiah(monthTotal.expense)}</span>
       </div>
@@ -99,19 +100,19 @@ export default function CalendarView({ transactions, year, month }) {
         <div className="modal-backdrop" onClick={() => setSelectedDay(null)}>
           <div className="modal-sheet day-detail-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
-              <h3>📅 {selectedDay} {MONTH_NAMES[month]} {year}</h3>
-              <button className="modal-close" onClick={() => setSelectedDay(null)}>✕</button>
+              <h3>{selectedDay} {MONTH_NAMES[month]} {year}</h3>
+              <button className="icon-btn" onClick={() => setSelectedDay(null)} aria-label="Tutup"><Icon name="close" /></button>
             </div>
             <div className="day-detail-row income">
-              <span>💰 Pemasukan</span>
+              <span>Pemasukan</span>
               <span className="num">{formatRupiah(dailyTotals[selectedDay]?.income || 0)}</span>
             </div>
             <div className="day-detail-row expense">
-              <span>💸 Pengeluaran</span>
+              <span>Pengeluaran</span>
               <span className="num">{formatRupiah(dailyTotals[selectedDay]?.expense || 0)}</span>
             </div>
             {!dailyTotals[selectedDay] && (
-              <p className="hint" style={{ textAlign: 'center', marginTop: 14 }}>Belum ada transaksi di tanggal ini 🌱</p>
+              <p className="hint" style={{ textAlign: 'center', marginTop: 14 }}>Belum ada transaksi di tanggal ini</p>
             )}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { useMemo, useState } from 'react'
 import { formatDateID, formatRupiah } from '../lib/format'
 import { PEOPLE, getPerson } from '../config/people'
@@ -54,7 +55,7 @@ export default function TransactionHistory({ transactions, categories, subcatego
   return (
     <div>
       <div className="search-box">
-        <span className="search-icon">🔍</span>
+        <Icon name="search" size={20} />
         <input
           type="text"
           placeholder="Cari catatan atau kategori… mis. 'dokter'"
@@ -62,7 +63,7 @@ export default function TransactionHistory({ transactions, categories, subcatego
           onChange={(e) => setSearchQuery(e.target.value)}
         />
         {searchQuery && (
-          <button className="search-clear" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian">✕</button>
+          <button className="search-clear" onClick={() => setSearchQuery('')} aria-label="Hapus pencarian"><Icon name="close" size={16} /></button>
         )}
       </div>
 
@@ -100,7 +101,7 @@ export default function TransactionHistory({ transactions, categories, subcatego
       <div className="card">
         {filtered.length === 0 ? (
           <div className="empty-state">
-            <div className="emoji">{searchQuery ? '🔎' : '🗒️'}</div>
+            
             <p>{searchQuery ? `Gak ketemu transaksi dengan kata "${searchQuery}"` : 'Belum ada transaksi yang cocok. Yuk mulai catat!'}</p>
           </div>
         ) : (
@@ -111,7 +112,7 @@ export default function TransactionHistory({ transactions, categories, subcatego
             const person = getPerson(t.person)
             return (
               <div key={t.id} className="tx-item">
-                <span className="cat-icon" style={{ background: (cat?.color || '#B0AEC7') + '22' }}>{cat?.icon || '✨'}</span>
+                <span className="cat-icon">{cat?.icon || '✨'}</span>
                 <div className="tx-info">
                   <div className="tx-title">
                     {cat?.name || 'Tanpa kategori'}
@@ -119,21 +120,21 @@ export default function TransactionHistory({ transactions, categories, subcatego
                     {cat?.is_allocation && <span className="chip" style={{ background: 'var(--alloc-soft)', color: 'var(--alloc)', marginLeft: 6, fontSize: 10.5, padding: '2px 8px' }}>Alokasi</span>}
                     {person && (
                       <span className="person-chip" style={{ background: person.color, marginLeft: 6 }}>
-                        {person.icon} {person.name}
+                        {person.name}
                       </span>
                     )}
                   </div>
                   <div className="tx-meta">
                     <span>{formatDateID(t.date)}</span>
-                    <span>· {wallet?.icon} {wallet?.name}</span>
-                    {t.note && <span>· {t.note}</span>}
+                    <span>{wallet?.icon} {wallet?.name}</span>
+                    {t.note && <span>{t.note}</span>}
                   </div>
                 </div>
                 <div className={'tx-amount ' + t.type}>
                   {t.type === 'income' ? '+' : '-'}{formatRupiah(t.amount)}
                 </div>
                 <div className="tx-actions">
-                  <button className="icon-btn" onClick={() => onEdit(t)} aria-label="Edit">✏️</button>
+                  <button className="icon-btn" onClick={() => onEdit(t)} aria-label="Edit"><Icon name="pencil" size={18} /></button>
                 </div>
               </div>
             )

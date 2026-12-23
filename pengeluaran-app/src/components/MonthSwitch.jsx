@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { monthLabel } from '../lib/format'
 
 export default function MonthSwitch({ year, month, onChange }) {
@@ -10,9 +11,9 @@ export default function MonthSwitch({ year, month, onChange }) {
   }
   return (
     <div className="month-switch">
-      <button onClick={() => go(-1)} aria-label="Bulan sebelumnya">‹</button>
+      <button onClick={() => go(-1)} aria-label="Bulan sebelumnya"><Icon name="left" size={20} /></button>
       <span>{monthLabel(year, month)}</span>
-      <button onClick={() => go(1)} aria-label="Bulan berikutnya">›</button>
+      <button onClick={() => go(1)} aria-label="Bulan berikutnya"><Icon name="right" size={20} /></button>
     </div>
   )
 }

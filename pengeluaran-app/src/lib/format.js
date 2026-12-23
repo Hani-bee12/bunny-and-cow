@@ -9,8 +9,9 @@ export function formatRupiah(amount) {
 
 export function formatRupiahShort(amount) {
   const n = Number(amount) || 0
-  if (Math.abs(n) >= 1_000_000_000) return `Rp${(n / 1_000_000_000).toFixed(1)}M`
-  if (Math.abs(n) >= 1_000_000) return `Rp${(n / 1_000_000).toFixed(1)}jt`
+  const cut = (v) => v.toLocaleString('id-ID', { maximumFractionDigits: Math.abs(v) >= 10 ? 1 : 2 })
+  if (Math.abs(n) >= 1_000_000_000) return `Rp${cut(n / 1_000_000_000)}M`
+  if (Math.abs(n) >= 1_000_000) return `Rp${cut(n / 1_000_000)}jt`
   if (Math.abs(n) >= 1_000) return `Rp${(n / 1_000).toFixed(0)}rb`
   return formatRupiah(n)
 }

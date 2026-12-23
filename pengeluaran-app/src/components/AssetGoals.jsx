@@ -1,3 +1,6 @@
+import { ask } from '../lib/ask'
+import Icon from './Icon'
+import Sprite from '../world/Sprite'
 import { useMemo, useState } from 'react'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
 import { PEOPLE } from '../config/people'
@@ -11,7 +14,7 @@ function monthsBetween(today, target) {
   return Math.max(months, 0)
 }
 
-export default function AssetGoals({ transactions, categories, startingBalances, goals, actions }) {
+export default function AssetGoals({ transactions, categories, startingBalances, goals, actions, section = 'all' }) {
   const [editingBalanceId, setEditingBalanceId] = useState(null)
   const [balanceInput, setBalanceInput] = useState('')
   const [showNewGoal, setShowNewGoal] = useState(false)
@@ -105,8 +108,9 @@ export default function AssetGoals({ transactions, categories, startingBalances,
 
   return (
     <div>
+      {section !== 'goals' && (<>
       <div className="section-head" style={{ marginTop: 0 }}>
-        <h3>🐖 Aset</h3>
+        <h3>Tabungan &amp; investasi</h3>
       </div>
 
       <div className="person-toggle" style={{ marginBottom: 14 }}>
@@ -114,7 +118,7 @@ export default function AssetGoals({ transactions, categories, startingBalances,
           type="button"
           className={assetPersonToggle === 'all' ? 'active all' : ''}
           onClick={() => setAssetPersonToggle('all')}
-        ><span className="emo">👫</span> Semua</button>
+        ><Sprite id="piggy" size={20} /><Sprite id="cow" size={20} />Berdua</button>
         {PEOPLE.map((p) => (
           <button
             type="button"
@@ -122,14 +126,13 @@ export default function AssetGoals({ transactions, categories, startingBalances,
             className={assetPersonToggle === p.id ? 'active' : ''}
             style={assetPersonToggle === p.id ? { background: p.color } : {}}
             onClick={() => setAssetPersonToggle(p.id)}
-          ><span className="emo">{p.icon}</span> {p.name}</button>
+          ><Sprite id={p.id} size={20} />{p.name}</button>
         ))}
       </div>
 
       <div className="asset-grid">
         {assetTotals.map((cat) => (
-          <div key={cat.id} className="asset-card" style={{ background: `linear-gradient(150deg, ${cat.color}, ${cat.color}CC)` }}>
-            <span className="deco">{cat.icon}</span>
+          <div key={cat.id} className="asset-card" style={{ '--c': cat.color }}>
             <div className="asset-name">{cat.icon} {cat.name}</div>
             <div className="asset-total num">{formatRupiah(cat.total)}</div>
             <div className="asset-breakdown">
@@ -149,12 +152,12 @@ export default function AssetGoals({ transactions, categories, startingBalances,
                   <button onClick={async () => {
                     await actions.setStartingBalance(cat.id, Number(balanceInput) || 0)
                     setEditingBalanceId(null)
-                  }}>✓</button>
-                  <button onClick={() => setEditingBalanceId(null)}>✕</button>
+                  }} aria-label="Simpan"><Icon name="check" size={18} /></button>
+                  <button aria-label="Batal" onClick={() => setEditingBalanceId(null)}><Icon name="close" size={18} /></button>
                 </div>
               ) : (
                 <button className="asset-edit-link" onClick={() => { setEditingBalanceId(cat.id); setBalanceInput(String(cat.start)) }}>
-                  ✏️ Atur saldo awal
+                  Atur saldo awal
                 </button>
               )
             )}
@@ -162,14 +165,17 @@ export default function AssetGoals({ transactions, categories, startingBalances,
         ))}
         {assetTotals.length === 0 && (
           <div className="empty-state">
-            <div className="emoji">🐖</div>
+            
             <p>Belum ada kategori Tabungan/Investasi yang ditandai Alokasi.</p>
           </div>
         )}
       </div>
 
+      </>)}
+
+      {section !== 'assets' && (<>
       <div className="section-head">
-        <h3>🎯 Goals</h3>
+        <h3>Goals kalian</h3>
         <button className="btn btn-ghost" style={{ padding: '7px 14px', fontSize: 12.5 }} onClick={() => setShowNewGoal(true)}>
           + Goal Baru
         </button>
@@ -178,7 +184,7 @@ export default function AssetGoals({ transactions, categories, startingBalances,
       {goals.length === 0 ? (
         <div className="card">
           <div className="empty-state">
-            <div className="emoji">🌈</div>
+            
             <p>Belum ada goal. Yuk bikin target impian kalian!</p>
           </div>
         </div>
@@ -189,18 +195,19 @@ export default function AssetGoals({ transactions, categories, startingBalances,
           return (
             <div key={goal.id} className="goal-card">
               <div className="goal-head">
-                <span className="goal-icon" style={{ background: goal.color + '22' }}>{goal.icon}</span>
+                <span className="goal-icon" style={{ background: `${goal.color}38` }}>{goal.icon}</span>
                 <div style={{ flex: 1 }}>
                   <div className="goal-name">{goal.name}</div>
                   <div className="goal-target-date">Target: {MONTH_NAMES[target.getMonth()]} {target.getFullYear()}</div>
                 </div>
                 <button className="icon-btn" onClick={async () => {
-                  if (confirm(`Hapus goal "${goal.name}"?`)) await actions.deleteGoal(goal.id)
-                }}>🗑️</button>
+                  if (await ask(`Hapus goal "${goal.name}"?`)) await actions.deleteGoal(goal.id)
+                }} aria-label="Hapus"><Icon name="trash" size={18} /></button>
               </div>
 
-              <div className="goal-progress-track">
-                <div className="goal-progress-fill" style={{ width: `${pct}%`, background: goal.color }} />
+              <div className="goal-pic" style={{ '--c': goal.color }} aria-hidden="true">
+                {Array.from({ length: 60 }, (_, i) => <i key={i} className={((i * 37) % 60) < Math.round(pct * 0.6) ? 'on' : ''} style={{ transitionDelay: `${(i % 12) * 30}ms` }} />)}
+                <span>{goal.icon}</span>
               </div>
               <div className="goal-progress-label">
                 <span className="num">{formatRupiah(goal.current_amount)}</span>
@@ -209,16 +216,18 @@ export default function AssetGoals({ transactions, categories, startingBalances,
 
               <div className="goal-actions">
                 <button className="btn btn-ghost" style={{ flex: 1, fontSize: 12.5, padding: '9px' }} onClick={() => { setContributingGoal(goal); setContribInput('') }}>
-                  💰 Tambah Tabungan
+                  Tambah tabungan
                 </button>
                 <button className="btn btn-ghost" style={{ flex: 1, fontSize: 12.5, padding: '9px' }} onClick={() => setAnalysisGoal(goal)}>
-                  📊 Lihat Analisis
+                  Lihat analisis
                 </button>
               </div>
             </div>
           )
         })
       )}
+
+      </>)}
 
       {showNewGoal && (
         <NewGoalModal onClose={() => setShowNewGoal(false)} onSave={actions.addGoal} />
@@ -228,8 +237,8 @@ export default function AssetGoals({ transactions, categories, startingBalances,
         <div className="modal-backdrop" onClick={() => setContributingGoal(null)}>
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
-              <h3>💰 Tambah Tabungan Goal</h3>
-              <button className="modal-close" onClick={() => setContributingGoal(null)}>✕</button>
+              <h3>Tambah tabungan</h3>
+              <button className="icon-btn" onClick={() => setContributingGoal(null)} aria-label="Tutup"><Icon name="close" /></button>
             </div>
             <div className="field">
               <label>Nominal (Rp)</label>
@@ -273,7 +282,7 @@ function NewGoalModal({ onClose, onSave }) {
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>🎯 Goal Baru</h3>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Tutup"><Icon name="close" /></button>
         </div>
         <div className="field">
           <label>Nama Goal</label>
@@ -284,7 +293,7 @@ function NewGoalModal({ onClose, onSave }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {GOAL_ICONS.map((e) => (
               <button key={e} type="button" onClick={() => setIcon(e)}
-                style={{ width: 36, height: 36, borderRadius: 10, fontSize: 17, border: icon === e ? '2px solid var(--brand-2)' : '2px solid var(--border)', background: icon === e ? 'var(--brand-2-soft)' : 'var(--surface-tint)' }}
+                style={{ width: 36, height: 36, borderRadius: 10, fontSize: 17, border: icon === e ? '2px solid var(--primary)' : '2px solid var(--line)', background: icon === e ? 'var(--primary-soft)' : 'var(--tint)' }}
               >{e}</button>
             ))}
           </div>
@@ -342,7 +351,7 @@ function GoalAnalysisModal({ goal, analysis, onClose }) {
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>📊 Analisis {goal.icon} {goal.name}</h3>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Tutup"><Icon name="close" /></button>
         </div>
 
         <div className="analysis-stat-row">
