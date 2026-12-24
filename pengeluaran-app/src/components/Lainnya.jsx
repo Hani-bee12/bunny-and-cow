@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import CalendarView from './CalendarView'
 import TrendAnalysis from './TrendAnalysis'
 import Settings from './Settings'
@@ -6,18 +6,24 @@ import SambungHP from './SambungHP'
 import Icon from './Icon'
 import World from '../world/World'
 import { THEMES } from '../theme/themes'
-import { toCSV } from '../lib/money'
-import { PEOPLE } from '../config/people'
 import { DEMO } from '../lib/ask'
-import { isoOf } from '../lib/chatParser'
+import Misi from './Misi'
+import Impor from './Impor'
+import Cadangan from './Cadangan'
+import Pengingat from './Pengingat'
+import Akun from '../auth/Akun'
 
 const MENU = [
   { id: 'theme', icon: 'theme', title: 'Tema', desc: 'Pilih tempat tinggal' },
+  { id: 'account', icon: 'lock', title: 'Akun & PIN', desc: 'Siapa yang bisa masuk' },
+  { id: 'missions', icon: 'trophy', title: 'Misi & lencana', desc: 'Tantangan mingguan' },
+  { id: 'remind', icon: 'bell', title: 'Pengingat', desc: 'Pasang di kalender HP' },
   { id: 'phone', icon: 'phone', title: 'Sambungkan HP', desc: 'Notif bank otomatis' },
   { id: 'calendar', icon: 'calendar', title: 'Kalender', desc: 'Uang per hari' },
   { id: 'trend', icon: 'chart', title: 'Tren', desc: 'Grafik antar bulan' },
-  { id: 'settings', icon: 'settings', title: 'Kategori', desc: 'Tambah dan hapus' },
-  { id: 'export', icon: 'download', title: 'Unduh data', desc: 'Buka di Excel' },
+  { id: 'settings', icon: 'settings', title: 'Kategori', desc: 'Termasuk kantong 50/30/20' },
+  { id: 'import', icon: 'upload', title: 'Impor mutasi', desc: 'Dari file CSV bank' },
+  { id: 'backup', icon: 'shield', title: 'Cadangan', desc: 'Unduh dan pulihkan' },
 ]
 
 export function ThemePicker({ theme, onPick }) {
@@ -34,17 +40,8 @@ export function ThemePicker({ theme, onPick }) {
   )
 }
 
-export default function Lainnya({ data, year, month, actions, page, setPage, theme, setTheme, onOpenInbox }) {
+export default function Lainnya({ data, year, month, actions, page, setPage, theme, setTheme, onOpenInbox, auth, streak, onImported }) {
   useEffect(() => { window.scrollTo(0, 0) }, [page])
-  const [saved, setSaved] = useState(false)
-  const open = (id) => {
-    if (id !== 'export') return setPage(id)
-    if (DEMO) { setSaved('Jalan di aplikasi asli'); return undefined }
-    const url = URL.createObjectURL(new Blob([toCSV({ ...data, people: PEOPLE })], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a'); a.href = url; a.download = `bunny-cow-${isoOf(new Date())}.csv`; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 4000); setSaved(true)
-    return undefined
-  }
   if (page) return (
     <div>
       <button className="back-link" onClick={() => setPage(null)}><Icon name="left" size={20} />Lainnya</button>
@@ -52,13 +49,18 @@ export default function Lainnya({ data, year, month, actions, page, setPage, the
       {page === 'phone' && <SambungHP data={data} onOpenInbox={onOpenInbox} />}
       {page === 'calendar' && <CalendarView transactions={data.transactions} year={year} month={month} />}
       {page === 'trend' && <TrendAnalysis transactions={data.transactions} categories={data.categories} />}
+      {page === 'account' && <Akun auth={auth} pending={data.queue.length} />}
+      {page === 'missions' && <Misi data={data} streak={streak} />}
+      {page === 'remind' && <Pengingat data={data} />}
+      {page === 'import' && <Impor data={data} demo={DEMO} onDone={onImported} />}
+      {page === 'backup' && <Cadangan data={data} />}
       {page === 'settings' && <Settings categories={data.categories} subcategories={data.subcategories} actions={actions} />}
     </div>
   )
   return (
     <div className="more-grid">
       {MENU.map((m) => (
-        <button key={m.id} className="more-tile" onClick={() => open(m.id)}><Icon name={m.icon} size={34} /><b>{m.title}</b><small>{m.id === 'export' && saved ? (saved === true ? 'Terunduh' : saved) : m.desc}</small></button>
+        <button key={m.id} className="more-tile" onClick={() => setPage(m.id)}><Icon name={m.icon} size={34} /><b>{m.title}</b><small>{m.desc}</small></button>
       ))}
     </div>
   )

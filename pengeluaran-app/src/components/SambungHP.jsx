@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabaseClient'
 import { DEMO } from '../lib/ask'
 import Icon from './Icon'
 import { NeedSQL } from './Sheet'
@@ -16,6 +17,8 @@ function Copy({ label, value }) {
 }
 
 export default function SambungHP({ data, onOpenInbox }) {
+  const [kunci, setKunci] = useState(DEMO ? 'contoh-kunci-keluarga' : '')
+  useEffect(() => { if (!DEMO && data.v4) supabase.rpc('info_keluarga').then(({ data: d }) => setKunci(d?.kunci || '')) }, [data.v4])
   const [os, setOs] = useState(/iphone|ipad/i.test(navigator.userAgent) ? 'ios' : 'android')
   const [test, setTest] = useState('')
   const site = window.location.origin
@@ -24,7 +27,8 @@ export default function SambungHP({ data, onOpenInbox }) {
     setTest('Mengirim…')
     let error = ''
     try {
-      const r = await fetch(`${URL_}/rest/v1/rpc/catat_notif`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'text/plain' }, body: 'Tes: Pembayaran QRIS berhasil ke KOPI KENANGAN sebesar Rp 25.000' })
+      const token = (await supabase.auth.getSession()).data.session?.access_token
+      const r = await fetch(`${URL_}/rest/v1/rpc/catat_notif`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'text/plain', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: 'Tes: Pembayaran QRIS berhasil ke KOPI KENANGAN sebesar Rp 25.000' })
       if (!r.ok) error = (await r.json().catch(() => ({}))).message || `kode ${r.status}`
     } catch (e) { error = e.message }
     if (error) return setTest(`Belum tersambung: ${error}`)
@@ -44,6 +48,7 @@ export default function SambungHP({ data, onOpenInbox }) {
           <li>Buat macro baru. Pemicu: <b>Notification Received</b>, pilih aplikasi bank dan e-wallet kalian, isi teks mengandung <b>Rp</b>.</li>
           <li>Aksi: <b>HTTP Request</b>, metode <b>POST</b>, lalu isi alamat ini.<Copy label="Alamat" value={`${URL_}/rest/v1/rpc/catat_notif`} /></li>
           <li>Tambah header <b>apikey</b> dengan nilai ini.<Copy label="apikey" value={KEY} /></li>
+          {kunci && <li>Tambah header <b>x-kunci</b>. Ini kunci keluarga, jangan dibagikan.<Copy label="x-kunci" value={kunci} /></li>}
           <li>Isi body: tipe <b>text/plain</b>. Tekan tombol tiga titik, lalu pilih judul dan teks notifikasi.</li>
           <li>Simpan. Bayar sesuatu, notifnya muncul di Beranda.</li>
         </ol>
@@ -53,6 +58,7 @@ export default function SambungHP({ data, onOpenInbox }) {
           <li>Di iOS 27, pilih pemicu notifikasi dari aplikasi bank kalian kalau tersedia. Di iOS lama, pakai pemicu <b>Message</b> (SMS bank) dengan isi mengandung <b>Rp</b>. Pilih <b>Run Immediately</b>.</li>
           <li>Tambah aksi <b>Get Contents of URL</b>, metode <b>POST</b>.<Copy label="Alamat" value={`${URL_}/rest/v1/rpc/catat_notif`} /></li>
           <li>Tambah header <b>Content-Type</b> berisi <b>text/plain</b>, dan <b>apikey</b> dengan nilai ini.<Copy label="apikey" value={KEY} /></li>
+          {kunci && <li>Tambah header <b>x-kunci</b>. Ini kunci keluarga, jangan dibagikan.<Copy label="x-kunci" value={kunci} /></li>}
           <li>Request Body: <b>File</b>, isi dengan teks dari pemicu tadi.</li>
         </ol>
       )}

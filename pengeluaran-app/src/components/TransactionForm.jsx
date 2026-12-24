@@ -3,7 +3,8 @@ import Icon from './Icon'
 import Sprite from '../world/Sprite'
 import { useEffect, useMemo, useState } from 'react'
 import { todayISO } from '../lib/format'
-import { PEOPLE } from '../config/people'
+import { whoOptions } from '../config/people'
+import SplitRows, { splitPayload, splitProblem } from './SplitRows'
 
 export default function TransactionForm({ categories, subcategories, wallets, initial, onClose, onSubmit, onDelete }) {
   const isEdit = Boolean(initial?.id)
@@ -17,6 +18,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
   const [note, setNote] = useState(initial?.note || '')
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
+  const [parts, setParts] = useState([])
 
   const visibleCategories = useMemo(
     () => categories.filter((c) => c.type === type).sort((a, b) => a.sort_order - b.sort_order),
@@ -32,6 +34,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
       setCategoryId('')
       setSubcategoryId('')
     }
+    setParts([])
   }, [type]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -46,10 +49,12 @@ export default function TransactionForm({ categories, subcategories, wallets, in
     if (!categoryId) return setErr('Pilih kategori dulu ya')
     if (selectedCategory?.has_subcategory && !subcategoryId) return setErr('Pilih subkategori Belanja dulu ya')
     if (!walletId) return setErr('Pilih dompet dulu ya')
+    const bad = splitProblem(amount, parts, categories)
+    if (bad) return setErr(bad)
 
     setSaving(true)
     try {
-      await onSubmit({
+      await onSubmit(splitPayload({
         type,
         person,
         amount: Number(amount),
@@ -58,7 +63,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
         subcategory_id: selectedCategory?.has_subcategory ? subcategoryId : null,
         wallet_id: walletId,
         note: note || null,
-      })
+      }, parts))
       onClose()
     } catch (e2) {
       setErr(e2.message || 'Gagal menyimpan transaksi')
@@ -90,7 +95,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
           <div className="field">
             <label>Ini punya siapa?</label>
             <div className="person-picker">
-              {PEOPLE.map((p) => (
+              {whoOptions().map((p) => (
                 <button
                   type="button"
                   key={p.id}
@@ -98,7 +103,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
                   style={person === p.id ? { background: p.color, borderColor: p.color } : {}}
                   onClick={() => setPerson(p.id)}
                 >
-                  <Sprite id={p.id} size={34} />
+                  {p.id === 'both' ? <span className="duo"><Sprite id="piggy" size={34} /><Sprite id="cow" size={34} /></span> : <Sprite id={p.id} size={34} />}
                   {p.name}
                 </button>
               ))}
@@ -153,6 +158,8 @@ export default function TransactionForm({ categories, subcategories, wallets, in
               </select>
             </div>
           )}
+
+          <div className="field"><SplitRows total={amount} type={type} main={selectedCategory?.name} parts={parts} categories={categories} subcategories={subcategories} onChange={setParts} /></div>
 
           <div className="field">
             <label>Dompet</label>

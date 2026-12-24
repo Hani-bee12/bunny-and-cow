@@ -8,10 +8,11 @@ export const JARS = [
 
 const NEED_NAMES = ['kebutuhan pokok', 'transportasi', 'kesehatan', 'cicilan', 'tagihan', 'pendidikan']
 
-// Kategori -> kantong. Alokasi = Tabungan, daftar kebutuhan dasar = Kebutuhan, sisanya Keinginan.
+// Kategori -> kantong. Alokasi = Tabungan, lalu pilihan sendiri (kolom jar), daftar kebutuhan dasar = Kebutuhan, sisanya Keinginan.
 export function jarOf(cat) {
   if (!cat) return 'want'
   if (cat.is_allocation) return 'save'
+  if (cat.jar) return cat.jar
   return NEED_NAMES.includes((cat.name || '').trim().toLowerCase()) ? 'need' : 'want'
 }
 

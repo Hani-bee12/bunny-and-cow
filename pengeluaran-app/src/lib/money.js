@@ -1,5 +1,6 @@
 import { monthClock, spendByCategory } from './budget'
 import { isoOf } from './chatParser'
+import { ofPerson } from '../config/people'
 
 export const isAlloc = (catMap, t) => !!catMap[t.category_id]?.is_allocation
 export const inYM = (iso, y, m) => { const d = new Date(iso); return d.getFullYear() === y && d.getMonth() === m }
@@ -8,8 +9,8 @@ export const inYM = (iso, y, m) => { const d = new Date(iso); return d.getFullYe
 // Saldo awal milik bersama, jadi hanya dihitung waktu melihat "Semua".
 export function walletBalances(wallets, transactions, transfers = [], person = 'all') {
   const bal = Object.fromEntries(wallets.map((w) => [w.id, person === 'all' ? Number(w.starting_balance) || 0 : 0]))
-  for (const t of transactions) {
-    if (!(t.wallet_id in bal) || (person !== 'all' && t.person !== person)) continue
+  for (const t of ofPerson(transactions, person)) {
+    if (!(t.wallet_id in bal)) continue
     bal[t.wallet_id] += (t.type === 'income' ? 1 : -1) * Number(t.amount)
   }
   for (const t of transfers) {
@@ -20,10 +21,14 @@ export function walletBalances(wallets, transactions, transfers = [], person = '
   return bal
 }
 
+// Uang yang benar-benar ada: kartu kredit tidak ikut, karena saldonya utang.
+export const isCredit = (w) => w.kind === 'credit'
+export const cashTotal = (wallets, bal) => wallets.reduce((s, w) => s + (isCredit(w) ? 0 : bal[w.id] || 0), 0)
+
 export function monthTotals(transactions, catMap, y, m, person = 'all') {
   const r = { income: 0, expense: 0, alloc: 0 }
-  for (const t of transactions) {
-    if (!inYM(t.date, y, m) || (person !== 'all' && t.person !== person)) continue
+  for (const t of ofPerson(transactions, person)) {
+    if (!inYM(t.date, y, m)) continue
     if (t.type === 'income') r.income += Number(t.amount)
     else if (isAlloc(catMap, t)) r.alloc += Number(t.amount)
     else r.expense += Number(t.amount)

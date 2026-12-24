@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import CategoryPie from './CategoryPie'
-import { formatRupiah, formatRupiahShort } from '../lib/format'
-import { PEOPLE } from '../config/people'
-import { walletBalances, billStatus, inYM, isAlloc } from '../lib/money'
+import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
+import { PEOPLE, ofPerson } from '../config/people'
+import { cashTotal, walletBalances, billStatus, inYM, isAlloc } from '../lib/money'
 import PersonToggle from './PersonToggle'
 import { BillRow, PaySheet } from './Tagihan'
 import Icon, { Head } from './Icon'
 import Sprite from '../world/Sprite'
 import { CATEGORY_SCENES } from '../config/categoryScenes'
 import CountUp from './CountUp'
+import { dueSoon, dayText } from '../lib/wealth'
+import { openMissions } from './Misi'
 import BunnyCowScene from './BunnyCowScene'
 import { CATEGORY_CUSTOM_IMAGES } from '../config/categoryImages'
 
@@ -67,7 +69,7 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
 
   const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories])
   const monthTx = useMemo(() => transactions.filter((t) => inYM(t.date, year, month)), [transactions, year, month])
-  const shown = useMemo(() => (person === 'all' ? monthTx : monthTx.filter((t) => t.person === person)), [monthTx, person])
+  const shown = useMemo(() => ofPerson(monthTx, person), [monthTx, person])
 
   const sum = (list) => {
     const r = { income: 0, expense: 0, alloc: 0 }
@@ -89,8 +91,11 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
   }, [shown, catMap])
 
   const bills = billStatus(data.bills, transactions, year, month).filter((b) => !b.paid)
-  const total = Object.values(walletBalances(wallets, transactions, data.transfers, person)).reduce((a, b) => a + b, 0)
-  const rows = PEOPLE.map((p) => ({ p, t: sum(monthTx.filter((x) => x.person === p.id)) })).map((r) => ({ ...r, out: r.t.expense + r.t.alloc }))
+  const total = cashTotal(wallets, walletBalances(wallets, transactions, data.transfers, person))
+  const soon = data.v4 ? dueSoon(data) : []
+  const next = [...soon.map((d) => ({ ...d, debt: true })), ...bills.slice(0, 3)].sort((a, b) => a.due - b.due).slice(0, 4)
+  const mission = openMissions(data)
+  const rows = PEOPLE.map((p) => ({ p, t: sum(ofPerson(monthTx, p.id)) })).map((r) => ({ ...r, out: r.t.expense + r.t.alloc }))
   const house = rows.reduce((a, r) => a + r.out, 0)
   const maxBar = Math.max(1, ...rows.flatMap((r) => [r.t.income, r.out]))
   const lead = rows[0].out >= rows[1].out ? rows[0] : rows[1]
@@ -122,6 +127,11 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
         <span className="streak-week" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < Math.min(7, streak) ? 'on' : ''} />)}</span>
       </div>
 
+      <button type="button" className={`mission-strip ${mission.ready ? 'ready' : ''}`} onClick={() => onNavigate('more', 'missions')}>
+        <span className="mission-ico"><Icon name="trophy" size={26} /></span><span><b>{mission.ready ? 'Hadiah misi siap diambil' : 'Misi minggu ini'}</b><small>{mission.list.map((m) => m.title).join(', ')}</small></span>
+        <span className="stars" aria-label={`${mission.list.filter((m) => m.done).length} dari ${mission.list.length} selesai`}>{mission.list.map((m) => <Icon key={m.id} name="star" size={20} className={m.done ? 'on' : ''} />)}</span>
+      </button>
+
       <PersonToggle value={person} onChange={setPerson} />
       <div className="stats">
         {tile('income', 'arrowDown', 'Masuk', tot.income, { type: 'income', person })}
@@ -130,9 +140,9 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
         {tile(tot.net < 0 ? 'net minus' : 'net', 'coins', 'Sisa', tot.net, { person })}
       </div>
 
-      {bills.length > 0 && <>
+      {next.length > 0 && <>
         <Head icon="repeat" side={<button className="link" onClick={() => onNavigate('plan', 'bills')}>Semua</button>}>Jadwal terdekat</Head>
-        <div className="bill-list">{bills.slice(0, 3).map((b) => <BillRow key={b.id} b={b} onPay={setPay} />)}</div>
+        <div className="bill-list">{next.map((d) => (d.debt ? <div key={d.id} className={`bill-row ${d.inDays <= 3 ? 'urgent' : ''}`}><div className="bill-date"><b>{d.due.getDate()}</b><small>{MONTH_NAMES[d.due.getMonth()].slice(0, 3)}</small></div><span className="bill-info"><b>{d.icon} {d.name}</b><small>{formatRupiah(d.amount)} · {dayText(d.inDays)}</small></span><button type="button" className="btn btn-small" onClick={() => onNavigate('profile', data.debts.find((x) => x.id === d.id)?.kind || 'cards')}>Buka</button></div> : <BillRow key={d.id} b={d} onPay={setPay} />))}</div>
       </>}
 
       <Head icon="chart">Ke mana uangnya pergi</Head>
@@ -171,7 +181,7 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
         </div>
       </>}
 
-      <button type="button" className="hero-card tap" onClick={() => onNavigate('profile')}>
+      <button type="button" className="hero-card tap" onClick={() => onNavigate('profile', 'wallets')}>
         <small>Total saldo rekening</small><b className="num big"><CountUp value={total} format={formatRupiah} /></b><small className="go">Lihat rekening <Icon name="right" size={16} /></small>
       </button>
 

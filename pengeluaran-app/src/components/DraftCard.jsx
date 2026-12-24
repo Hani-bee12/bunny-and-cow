@@ -1,5 +1,6 @@
 import Icon from './Icon'
-import { PEOPLE } from '../config/people'
+import { whoOptions } from '../config/people'
+import SplitRows, { splitPayload, splitProblem } from './SplitRows'
 import { formatRupiah, formatDateID } from '../lib/format'
 import { findTwin } from '../lib/money'
 
@@ -18,7 +19,7 @@ export default function DraftCard({ it, categories, subcategories, wallets, tran
     <div className={`draft-card ${isIncome ? 'income' : ''}`}>
       <div className="draft-top">
         <button type="button" className="draft-type" disabled={disabled} aria-label="Ganti jenis transaksi"
-          onClick={() => onChange({ type: isIncome ? 'expense' : 'income', category_id: '', subcategory_id: null, sure: false })}>
+          onClick={() => onChange({ type: isIncome ? 'expense' : 'income', category_id: '', subcategory_id: null, sure: false, parts: [] })}>
           <Icon name={isIncome ? 'arrowDown' : 'arrowUp'} size={16} />{isIncome ? 'Pemasukan' : cat?.is_allocation ? 'Alokasi' : 'Pengeluaran'}
         </button>
         {onRemove && !disabled && <button type="button" className="icon-btn small" onClick={onRemove} aria-label="Buang"><Icon name="close" size={16} /></button>}
@@ -42,10 +43,11 @@ export default function DraftCard({ it, categories, subcategories, wallets, tran
           {wallets.map((w) => <option key={w.id} value={w.id}>{w.icon} {w.name}</option>)}
         </select>
         <select aria-label="Punya siapa" disabled={disabled} value={it.person} onChange={(e) => onChange({ person: e.target.value })}>
-          {PEOPLE.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         <input type="date" aria-label="Tanggal" disabled={disabled} value={it.date} onChange={(e) => onChange({ date: e.target.value })} />
       </div>
+      {(!disabled || it.parts?.length > 0) && <SplitRows total={it.amount} type={it.type} main={cat?.name} parts={it.parts} categories={categories} subcategories={subcategories} disabled={disabled} onChange={(parts) => onChange({ parts })} />}
       {!disabled && !it.sure && it.category_id && <p className="draft-hint"><Icon name="warn" size={16} />Kategorinya masih tebakan.</p>}
       {!disabled && it.hint && <p className="draft-hint"><Icon name="warn" size={16} />{it.hint}</p>}
       {twin && <p className="draft-hint strong"><Icon name="warn" size={16} />Mirip {twin.note || 'transaksi'} {formatRupiah(twin.amount)} tanggal {formatDateID(twin.date)}. Dobel?</p>}
@@ -60,9 +62,10 @@ export function draftProblem(it, categories) {
   if (cat.has_subcategory && !it.subcategory_id) return 'Pilih subkategorinya dulu.'
   if (!it.wallet_id) return 'Pilih rekeningnya dulu.'
   if (!it.date) return 'Isi tanggalnya dulu.'
-  return ''
+  return splitProblem(it.amount, it.parts, categories)
 }
-export const toPayload = (it) => ({
+// Selalu daftar: struk yang dipecah menjadi beberapa transaksi
+export const toPayload = (it) => splitPayload({
   type: it.type, person: it.person, amount: Number(it.amount), date: it.date, category_id: it.category_id,
   subcategory_id: it.subcategory_id || null, wallet_id: it.wallet_id, note: it.note || null,
-})
+}, it.parts)

@@ -1,9 +1,11 @@
 import { ask } from '../lib/ask'
 import Icon from './Icon'
+import GoalList from './GoalList'
+import Hero from './Hero'
 import Sprite from '../world/Sprite'
 import { useMemo, useState } from 'react'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
-import { PEOPLE } from '../config/people'
+import { PEOPLE, ofPerson } from '../config/people'
 
 const NECESSITY_CATEGORIES = ['Kebutuhan Pokok', 'Tagihan', 'Cicilan']
 const GOAL_ICONS = ['🎯', '✈️', '🏍️', '🏠', '💍', '👶', '🎓', '🚗', '📱', '🏝️']
@@ -37,9 +39,8 @@ export default function AssetGoals({ transactions, categories, startingBalances,
   const assetTotals = useMemo(() => {
     return allocationCategories.map((cat) => {
       const start = assetPersonToggle === 'all' ? (balanceMap[cat.id] || 0) : 0
-      const accumulated = transactions
+      const accumulated = ofPerson(transactions, assetPersonToggle)
         .filter((t) => t.category_id === cat.id && t.type === 'expense')
-        .filter((t) => assetPersonToggle === 'all' || t.person === assetPersonToggle)
         .reduce((sum, t) => sum + Number(t.amount), 0)
       return { ...cat, start, accumulated, total: start + accumulated }
     })
@@ -109,9 +110,7 @@ export default function AssetGoals({ transactions, categories, startingBalances,
   return (
     <div>
       {section !== 'goals' && (<>
-      <div className="section-head" style={{ marginTop: 0 }}>
-        <h3>Tabungan &amp; investasi</h3>
-      </div>
+      <Hero id="assets" label={assetPersonToggle === 'all' ? 'Sudah disisihkan' : `Disisihkan ${PEOPLE.find((p) => p.id === assetPersonToggle)?.name}`} value={assetTotals.reduce((s, c) => s + c.total, 0)} />
 
       <div className="person-toggle" style={{ marginBottom: 14 }}>
         <button
@@ -213,6 +212,8 @@ export default function AssetGoals({ transactions, categories, startingBalances,
                 <span className="num">{formatRupiah(goal.current_amount)}</span>
                 <span> / {formatRupiah(goal.target_amount)} ({pct.toFixed(0)}%)</span>
               </div>
+
+              {'items' in goal && <GoalList goal={goal} onUpdate={actions.updateGoal} />}
 
               <div className="goal-actions">
                 <button className="btn btn-ghost" style={{ flex: 1, fontSize: 12.5, padding: '9px' }} onClick={() => { setContributingGoal(goal); setContribInput('') }}>

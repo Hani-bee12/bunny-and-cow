@@ -167,15 +167,16 @@ export default function ChatLogger({ categories, subcategories, wallets, transac
     if (bad) { play('oops'); return botSay({ kind: 'text', text: bad }, 200) }
     setMessages((ms) => ms.map((m) => m.id === msg.id ? { ...m, saving: true } : m))
     try {
-      await onSave(msg.items.map(toPayload))
+      const rows = msg.items.flatMap(toPayload)
+      const wait = await onSave(rows)
       msg.items.forEach((it) => { if (it.corrected) learn(it.note, it.category_id) })
       celebrate()
       store.set('bc_wallet', msg.items[0].wallet_id)
       setMessages((ms) => ms.map((m) => m.id === msg.id ? { ...m, saving: false, saved: true } : m))
-      const quip = msg.items.map(budgetQuip).join('')
+      const quip = rows.map(budgetQuip).join('')
       const total = msg.items.reduce((s, it) => s + it.amount, 0)
       const newStreak = loggedToday ? streak : streak + 1
-      botSay({ kind: 'saved', text: `${pick(SAVE_QUIPS)}${quip}${newStreak <= 1 ? '\nStreak nyatet dimulai!' : `\nStreak ${newStreak} hari berturut-turut, lanjutkan!`}`, total }, 500)
+      botSay({ kind: 'saved', text: `${wait ? 'Lagi offline, jadi aku simpan di HP dulu. Nanti terkirim sendiri. ' : ''}${pick(SAVE_QUIPS)}${quip}${newStreak <= 1 ? '\nStreak nyatet dimulai!' : `\nStreak ${newStreak} hari berturut-turut, lanjutkan!`}`, total }, 500)
     } catch (e) {
       setMessages((ms) => ms.map((m) => m.id === msg.id ? { ...m, saving: false } : m))
       botSay({ kind: 'text', text: `Gagal nyimpen ${e.message || ''}` }, 300)

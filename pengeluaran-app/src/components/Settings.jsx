@@ -1,6 +1,8 @@
 import { ask } from '../lib/ask'
 import { useState } from 'react'
 import Icon from './Icon'
+import { jarOf } from '../lib/budget'
+import { isBothOn } from '../config/people'
 
 const EMOJI_CHOICES = ['🏠','🍽️','🚗','🛍️','🎉','💊','💄','🎓','📄','🧾','🤝','🌱','📈','✨','💼','✈️','⭐','🎁','🎀','💰','💵','🏦','📱','🧴','🐾','📚','🎮','☕']
 const COLOR_CHOICES = ['#4CAF7D','#FF9F45','#4FA8E0','#F45B9E','#9B7EDE','#FF7A9C','#E754C2','#F5C445','#7C8DB5','#6E7FA3','#FF8B6A','#2FBF9F','#1FA98A','#B0AEC7','#34B87A','#FFB648','#C67EF0']
@@ -53,6 +55,7 @@ function CategoryRow({ category, subcategories, actions }) {
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 700, fontSize: 14 }}>
             {category.name}
+            {category.type === 'expense' && !category.is_allocation && isBothOn() && <select className="jar-sel" aria-label={`Kantong ${category.name}`} value={jarOf(category)} onChange={(e) => actions.updateCategory(category.id, { jar: e.target.value })}><option value="need">🏠 Kebutuhan</option><option value="want">🎈 Keinginan</option></select>}
             {category.is_allocation && <span className="chip" style={{ background: 'var(--alloc-soft)', color: 'var(--alloc)', marginLeft: 6, fontSize: 10.5, padding: '2px 8px' }}>Alokasi</span>}
           </div>
         </div>
@@ -110,6 +113,7 @@ function NewCategoryModal({ type, onClose, onSave, nextSort }) {
   const [color, setColor] = useState(COLOR_CHOICES[0])
   const [isAllocation, setIsAllocation] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [jar, setJar] = useState(isBothOn() ? 'want' : '')
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -155,6 +159,7 @@ function NewCategoryModal({ type, onClose, onSave, nextSort }) {
             ))}
           </div>
         </div>
+        {type === 'expense' && jar && !isAllocation && <div className="field"><label htmlFor="nj">Kantong</label><select id="nj" value={jar} onChange={(e) => setJar(e.target.value)}><option value="need">Kebutuhan (50%)</option><option value="want">Keinginan (30%)</option></select></div>}
         {type === 'expense' && (
           <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" id="isalloc" checked={isAllocation} onChange={(e) => setIsAllocation(e.target.checked)} style={{ width: 'auto' }} />
@@ -167,7 +172,7 @@ function NewCategoryModal({ type, onClose, onSave, nextSort }) {
           onClick={async () => {
             setSaving(true)
             try {
-              await onSave({ name: name.trim(), type, icon, color, is_allocation: isAllocation, has_subcategory: false, sort_order: nextSort })
+              await onSave({ name: name.trim(), type, icon, color, is_allocation: isAllocation, has_subcategory: false, sort_order: nextSort, ...(jar && type === 'expense' && !isAllocation ? { jar } : {}) })
               onClose()
             } finally {
               setSaving(false)

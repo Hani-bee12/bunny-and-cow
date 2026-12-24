@@ -2,7 +2,7 @@ import { ask } from '../lib/ask'
 import { useState } from 'react'
 import Sheet, { NeedSQL } from './Sheet'
 import Icon, { Head } from './Icon'
-import { PEOPLE } from '../config/people'
+import { whoOptions } from '../config/people'
 import { billStatus } from '../lib/money'
 import { isoOf } from '../lib/chatParser'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
@@ -44,15 +44,15 @@ export function PaySheet({ bill, data, onClose }) {
         <div><label htmlFor="pd">Tanggal</label><input id="pd" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div><label htmlFor="pw">Rekening</label><select id="pw" value={wallet} onChange={(e) => setWallet(e.target.value)}>{data.wallets.map((w) => <option key={w.id} value={w.id}>{w.icon} {w.name}</option>)}</select></div>
       </div>
-      <div className="field"><label htmlFor="pp">{bill.type === 'income' ? 'Masuk ke' : 'Dibayar oleh'}</label><select id="pp" value={person} onChange={(e) => setPerson(e.target.value)}>{PEOPLE.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+      <div className="field"><label htmlFor="pp">{bill.type === 'income' ? 'Masuk ke' : 'Dibayar oleh'}</label><select id="pp" value={person} onChange={(e) => setPerson(e.target.value)}>{whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
       {err && <p className="form-err">{err}</p>}
       <button className="btn btn-primary" disabled={busy || !(Number(amount) > 0)} onClick={pay}>{busy ? 'Menyimpan…' : 'Catat sekarang'}</button>
     </Sheet>
   )
 }
 
-function BillForm({ bill, data, onClose }) {
-  const [f, setF] = useState(bill || { name: '', icon: '🧾', type: 'expense', amount: '', due_day: 1, category_id: '', wallet_id: data.wallets[0]?.id || '', person: 'piggy' })
+export function BillForm({ bill, type = 'expense', data, onClose }) {
+  const [f, setF] = useState(bill || { name: '', icon: type === 'income' ? '💼' : '🧾', type, amount: '', due_day: 1, category_id: '', wallet_id: data.wallets[0]?.id || '', person: 'piggy' })
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const set = (p) => setF((x) => ({ ...x, ...p }))
   const cats = data.categories.filter((c) => c.type === f.type)
@@ -79,7 +79,7 @@ function BillForm({ bill, data, onClose }) {
         <div><label htmlFor="bc">Kategori</label><select id="bc" value={f.category_id || ''} onChange={(e) => set({ category_id: e.target.value })}><option value="">Pilih</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}</select></div>
         <div><label htmlFor="bw">Rekening</label><select id="bw" value={f.wallet_id || ''} onChange={(e) => set({ wallet_id: e.target.value })}>{data.wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
       </div>
-      <div className="field"><label htmlFor="bp">Tanggungan</label><select id="bp" value={f.person || 'piggy'} onChange={(e) => set({ person: e.target.value })}>{PEOPLE.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+      <div className="field"><label htmlFor="bp">Tanggungan</label><select id="bp" value={f.person || 'piggy'} onChange={(e) => set({ person: e.target.value })}>{whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
       {err && <p className="form-err">{err}</p>}
       <button className="btn btn-primary" disabled={!ok || busy} onClick={save}>{busy ? 'Menyimpan…' : 'Simpan jadwal'}</button>
       {bill && <button className="btn btn-danger" onClick={async () => { if (await ask(`Hapus jadwal "${bill.name}"? Transaksi yang sudah tercatat tetap ada.`)) { await data.deleteBill(bill.id); onClose() } }}>Hapus jadwal</button>}

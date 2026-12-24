@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isSupabaseConfigured } from './lib/supabaseClient'
 import { useAppData } from './lib/useAppData'
+import { useAuth } from './auth/useAuth'
+import Gate from './auth/Gate'
 import MonthSwitch from './components/MonthSwitch'
 import Dashboard from './components/Dashboard'
 import TransactionHistory from './components/TransactionHistory'
@@ -33,7 +35,7 @@ const TABS = [
   { id: 'profile', label: 'Aset', icon: 'wallet' },
   { id: 'more', label: 'Lainnya', icon: 'menu' },
 ]
-const TITLES = { theme: 'Tema', phone: 'Sambungkan HP', calendar: 'Kalender', trend: 'Tren', settings: 'Kategori' }
+const TITLES = { theme: 'Tema', phone: 'Sambungkan HP', calendar: 'Kalender', trend: 'Tren', settings: 'Kategori', account: 'Akun & PIN', missions: 'Misi & lencana', remind: 'Pengingat', import: 'Impor mutasi', backup: 'Cadangan' }
 
 // Teks yang dibagikan dari aplikasi lain: ?catat=...
 function takeShared() {
@@ -71,16 +73,23 @@ export default function App() {
   if (!isSupabaseConfigured) {
     return <SetupGuide />
   }
-  return <MainApp />
+  return <Root />
 }
 
-function MainApp() {
+applyTheme(savedThemeId())
+function Root() {
+  const auth = useAuth()
+  return <><AskHost /><Gate auth={auth}><MainApp auth={auth} /></Gate></>
+}
+
+function MainApp({ auth }) {
   const data = useAppData()
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
   const [tab, setTab] = useState('dashboard')
   const [part, setPart] = useState('budget')
+  const [chapter, setChapter] = useState('wealth')
   const [page, setPage] = useState(null)
   const [preset, setPreset] = useState(null)
   const [theme, setThemeState] = useState(savedThemeId)
@@ -115,7 +124,7 @@ function MainApp() {
   const weather = useMemo(() => budgetWeather(data.transactions, data.categories), [data.transactions, data.categories])
 
   const flash = (m) => { setToast(m); setTimeout(() => setToast(''), 2200) }
-  const go = (id, p) => { setTab(id); setPage(null); if (id === 'plan') setPart(p || 'budget'); if (id === 'history') setPreset(null); window.scrollTo(0, 0) }
+  const go = (id, p) => { setTab(id); setPage(id === 'more' ? p || null : null); if (id === 'plan') setPart(p || 'budget'); if (id === 'profile') setChapter(p || (data.v4 ? 'wealth' : 'wallets')); if (id === 'history') setPreset(null); window.scrollTo(0, 0) }
   const history = (p) => { setPreset(p); setTab('history'); setPage(null); window.scrollTo(0, 0) }
 
   // Bunny & Cow bicara soal angka yang beneran.
@@ -153,7 +162,6 @@ function MainApp() {
   return (
     <div className="app">
       <Toast message={toast} />
-      <AskHost />
       <header className={`sky ${home ? 'tall' : ''} ${isNight(theme) ? 'night' : 'day'}`}>
         <World theme={theme} weather={weather.sky} flowers={streak} getLine={getLine} onTap={(k) => play(k)} />
         <div className="sky-top">
@@ -174,13 +182,16 @@ function MainApp() {
 
       <main className="app-shell">
         {DEMO && home && <p className="demo-note">Versi coba dengan data contoh. Bebas diutak-atik, tidak tersimpan.</p>}
+        {data.offline && <p className="net-note"><Icon name="cloud" size={20} />{data.queue.length ? `Offline. ${data.queue.length} catatan akan terkirim sendiri.` : 'Offline. Transaksi baru tetap bisa dicatat.'}</p>}
+        {data.queue.some((x) => x.gagal) && <p className="net-note bad"><Icon name="warn" size={20} />Ada catatan yang ditolak server. Cek di Transaksi, lalu ubah atau hapus.</p>}
+        {auth.s === 'open' && home && <button type="button" className="net-note" onClick={() => go('more', 'account')}><Icon name="lock" size={20} />Data belum terkunci. Ketuk untuk melihat caranya.</button>}
         {showMonth && <MonthSwitch year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m) }} />}
         <div className="tab-pane" key={`${tab}-${page}`}>
           {home && <Dashboard data={data} year={year} month={month} streak={streak} loggedToday={loggedToday} inboxCount={data.inbox.length} onHistory={history} onNavigate={go} onChat={() => setChat({})} onPhoto={() => setChat({ photo: true })} onInbox={() => setSheet('inbox')} onTransfer={() => setSheet('transfer')} onWrapped={() => setSheet('wrapped')} />}
           {tab === 'history' && <TransactionHistory key={JSON.stringify(preset)} transactions={data.transactions} categories={data.categories} subcategories={data.subcategories} wallets={data.wallets} year={year} month={month} onEdit={(tx) => setForm({ tx })} initialFilters={preset} />}
-          {tab === 'plan' && <Rencana data={data} part={part} setPart={setPart} transactions={data.transactions} categories={data.categories} startingBalances={data.startingBalances} goals={data.goals} year={year} month={month} actions={actions} goalActions={goalActions} />}
-          {tab === 'profile' && <Profil data={data} goalActions={goalActions} />}
-          {tab === 'more' && <Lainnya data={data} year={year} month={month} actions={actions} page={page} setPage={setPage} theme={theme} setTheme={(t) => { setThemeState(t); play('trick') }} onOpenInbox={() => setSheet('inbox')} />}
+          {tab === 'plan' && <Rencana data={data} part={part} setPart={setPart} transactions={data.transactions} categories={data.categories} startingBalances={data.startingBalances} goals={data.goals} year={year} month={month} actions={actions} goalActions={goalActions} onFlash={flash} />}
+          {tab === 'profile' && <Profil data={data} goalActions={goalActions} chapter={!data.v4 && !['assets', 'month', 'income'].includes(chapter) ? 'wallets' : chapter} setChapter={setChapter} onNavigate={go} />}
+          {tab === 'more' && <Lainnya data={data} year={year} month={month} actions={actions} page={page} setPage={setPage} theme={theme} setTheme={(t) => { setThemeState(t); play('trick') }} onOpenInbox={() => setSheet('inbox')} auth={auth} streak={streak} onImported={(m) => { flash(m); go('history') }} />}
         </div>
       </main>
 
@@ -196,7 +207,7 @@ function MainApp() {
       {sheet === 'transfer' && <TransferSheet data={data} onClose={() => setSheet(null)} />}
       {sheet === 'wrapped' && <PasarMalam data={data} onClose={() => setSheet(null)} />}
       {form && <TransactionForm categories={data.categories} subcategories={data.subcategories} wallets={data.wallets} initial={form.tx} onClose={() => setForm(null)}
-        onSubmit={async (p) => { if (form.tx) { await data.updateTransaction(form.tx.id, p); flash('Perubahan tersimpan') } else { await data.addTransaction(p); celebrate(); flash('Transaksi tersimpan') } }}
+        onSubmit={async (p) => { if (form.tx) { if (p.length > 1) await data.addTransaction(p.slice(1)); await data.updateTransaction(form.tx.id, p[0]); flash('Perubahan tersimpan') } else { const wait = await data.addTransaction(p); celebrate(); flash(wait ? 'Disimpan di HP dulu' : 'Transaksi tersimpan') } }}
         onDelete={async (id) => { await data.deleteTransaction(id); flash('Transaksi dihapus') }} />}
     </div>
   )

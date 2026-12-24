@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import AssetGoals from './AssetGoals'
 import Tagihan from './Tagihan'
+import Botol, { BottleDetail } from './Botol'
+import Racik from './Racik'
+import { jarsOf, planOf } from '../lib/plan'
 import Icon, { Head } from './Icon'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
 import {
@@ -63,7 +66,7 @@ function History6({ data }) {
   )
 }
 
-export default function Rencana({ data, part, setPart, transactions, categories, startingBalances, goals, year, month, actions, goalActions }) {
+export default function Rencana({ data, part, setPart, transactions, categories, startingBalances, goals, year, month, actions, goalActions, onFlash }) {
   const clock = useMemo(() => monthClock(year, month), [year, month])
   const spend = useMemo(() => spendByCategory(transactions, year, month), [transactions, year, month])
   const income = useMemo(() => monthIncome(transactions, year, month), [transactions, year, month])
@@ -77,15 +80,18 @@ export default function Rencana({ data, part, setPart, transactions, categories,
   const budgeted = expenseCats.filter((c) => !c.is_allocation && Number(c.budget_amount) > 0)
   const unset = expenseCats.filter((c) => !c.is_allocation && !(Number(c.budget_amount) > 0))
 
-  // Kantong 50/30/20 dari pemasukan bulan ini
-  const jars = useMemo(() => JARS.map((j) => {
+  const plan = useMemo(() => planOf(data), [data.settings]) // eslint-disable-line react-hooks/exhaustive-deps
+  const base = income || Number(plan.income) || 0
+  const [racik, setRacik] = useState(false)
+  // Kantong dari pemasukan bulan ini
+  const jars = useMemo(() => jarsOf(plan).map((j) => {
     const cats = expenseCats.filter((c) => jarOf(c) === j.id)
     const spent = cats.reduce((s, c) => s + (spend[c.id] || 0), 0)
-    const target = income * (j.pct / 100)
+    const target = base * (j.pct / 100)
     const remaining = target - spent
     const perDay = clock.daysLeft > 0 ? Math.max(remaining, 0) / clock.daysLeft : 0
     return { ...j, cats, spent, target, remaining, perDay }
-  }), [expenseCats, spend, income, clock.daysLeft])
+  }), [expenseCats, spend, base, plan, clock.daysLeft])
 
   // Budget terpakai (kategori ber-budget)
   const overall = useMemo(() => {
@@ -127,6 +133,13 @@ export default function Rencana({ data, part, setPart, transactions, categories,
       </div>
       {part === 'bills' && <Tagihan data={data} year={year} month={month} />}
       {part === 'budget' && <>
+      <div className="card bottle-card">
+        <div className="bottle-head"><div><h3>Kantong {MONTH_NAMES[month]}</h3><small>{base > 0 ? `${formatRupiahShort(base)}${income > 0 ? '' : ' (rencana)'}${clock.isCurrent ? `, ${clock.daysLeft} hari lagi` : ''}` : 'Belum ada pemasukan'}</small></div><button type="button" className="btn btn-small" onClick={() => setRacik(true)}><Icon name="coins" size={18} />{plan.need}/{plan.want}/{plan.save}</button></div>
+        {base > 0 ? <><Botol jars={jars} clock={clock} selected={openJar} onSelect={setOpenJar} />
+          {openJar ? <BottleDetail jar={jars.find((j) => j.id === openJar)} spend={spend} /> : <p className="bottle-key"><i />{clock.isCurrent ? 'Batas aman hari ini. Ketuk botol untuk isinya.' : 'Ketuk botol untuk isinya.'}</p>}</>
+          : <div className="empty-state"><p>Isi botolnya dihitung dari uang masuk. Racik dulu, cuma lima langkah.</p></div>}
+        <button type="button" className="btn btn-primary" onClick={() => setRacik(true)}>{plan.income ? 'Racik ulang budget' : 'Racik budget'}</button>
+      </div>
       <div className="hero-card">
         <div className="health-top">
           <div>
@@ -150,58 +163,6 @@ export default function Rencana({ data, part, setPart, transactions, categories,
         </div>
         <div className="health-mood">{mood}</div>
       </div>
-
-      <Head icon="coins" side={<span className="hint">50 / 30 / 20</span>}>Kantong bulan ini</Head>
-
-      {income <= 0 ? (
-        <div className="card"><div className="empty-state">
-          <p>Belum ada pemasukan di {MONTH_NAMES[month]}. Catat pemasukan dulu supaya kantong 50/30/20 bisa dihitung.</p></div></div>
-      ) : (
-        <div className="jar-list">
-          {jars.map((j) => {
-            const state = j.id === 'save' ? 'safe' : budgetState(j.spent, j.target)
-            const pct = j.target ? j.spent / j.target : 0
-            const open = openJar === j.id
-            return (
-              <div key={j.id} role="button" tabIndex={0} aria-expanded={open} className={`jar-card ${j.id} ${open ? 'open' : ''}`} onClick={() => setOpenJar(open ? null : j.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenJar(open ? null : j.id)}>
-                <div className="jar-head">
-                  <span className="jar-ico" style={{ background: j.soft }}>{j.icon}</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="jar-title">{j.label} <span className="jar-pct" style={{ color: j.color }}>{j.pct}%</span></div>
-                    <div className="jar-sub num">{formatRupiah(j.spent)} <span>dari {formatRupiah(j.target)}</span></div>
-                  </div>
-                  <span className="rc-badge" style={{ background: `color-mix(in srgb, ${STATE_COLOR[state]} 18%, var(--surface))`, color: STATE_COLOR[state] }}>
-                    {j.id === 'save' ? (pct >= 1 ? 'Tercapai' : 'Menabung') : STATE_LABEL[state]}
-                  </span>
-                </div>
-                <ProgressWithToday pct={pct} color={j.id === 'save' ? j.color : STATE_COLOR[state]} clock={clock} label={j.id === 'save' ? 'Target' : 'Aman'} />
-                <div className="jar-foot">
-                  {j.id === 'save' ? (
-                    <span>{j.remaining > 0 ? `Kurang ${formatRupiah(j.remaining)} lagi dari target` : `Lebih ${formatRupiah(-j.remaining)} dari target`}</span>
-                  ) : j.remaining >= 0 ? (
-                    <span><b className="num">{formatRupiah(Math.round(j.perDay))}</b>/hari{clock.isCurrent ? ` · ${clock.daysLeft} hari lagi` : ''}</span>
-                  ) : (
-                    <span style={{ color: STATE_COLOR.over }}>Lewat {formatRupiah(-j.remaining)} dari jatah</span>
-                  )}
-                  <span className="jar-tap"><Icon name={open ? 'up' : 'down'} size={18} /></span>
-                </div>
-                {open && (
-                  <div className="jar-cats" onClick={(e) => e.stopPropagation()}>
-                    {j.cats.filter((c) => spend[c.id]).sort((a, b) => spend[b.id] - spend[a.id]).map((c) => (
-                      <div key={c.id} className="jar-cat-row">
-                        <span>{c.icon} {c.name}</span>
-                        <b className="num">{formatRupiah(spend[c.id])}</b>
-                      </div>
-                    ))}
-                    {j.cats.every((c) => !spend[c.id]) && <div className="jar-cat-row" style={{ color: 'var(--ink3)' }}>Belum ada transaksi</div>}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-          <div className="jar-note">Kantong dihitung dari pemasukan {MONTH_NAMES[month]} ({formatRupiah(income)}). Kebutuhan = Kebutuhan Pokok, Transportasi, Kesehatan, Cicilan, Tagihan, Pendidikan; Tabungan = kategori Alokasi; sisanya Keinginan.</div>
-        </div>
-      )}
 
       {/* ---------- Budget per kategori ---------- */}
       <Head icon="target" side={<span className="hint">{budgeted.length} aktif</span>}>Budget per kategori</Head>
@@ -273,6 +234,7 @@ export default function Rencana({ data, part, setPart, transactions, categories,
       )}
 
       </>}
+      {racik && <Racik data={data} onClose={() => setRacik(false)} onDone={(m) => { setRacik(false); onFlash(m) }} />}
       {part === 'goals' && <AssetGoals section="goals" transactions={transactions} categories={categories} startingBalances={startingBalances} goals={goals} actions={goalActions} />}
     </div>
   )

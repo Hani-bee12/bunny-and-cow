@@ -1,7 +1,7 @@
 import { inYM, isAlloc } from './money'
 import { isoOf } from './chatParser'
 import { MONTH_NAMES } from './format'
-import { PEOPLE } from '../config/people'
+import { PEOPLE, splitBoth } from '../config/people'
 
 const sumOf = (l) => l.reduce((s, t) => s + Number(t.amount), 0)
 
@@ -28,7 +28,7 @@ export function wrappedStats({ transactions, categories }, { mode, year, month }
   for (const t of spend) { const d = new Date(t.date); const s = series[mode === 'month' ? d.getDate() - 1 : d.getMonth()]; if (!s) continue; s.value += Number(t.amount); if (!s.top || Number(t.amount) > Number(s.top.amount)) s.top = t }
   const peak = series.reduce((b, s, i) => (s.value > series[b].value ? i : b), 0)
 
-  const people = PEOPLE.map((p) => ({ ...p, value: sumOf(spend.filter((t) => t.person === p.id)) }))
+  const people = PEOPLE.map((p) => ({ ...p, value: sumOf(splitBoth(spend).filter((t) => t.person === p.id)) }))
   const big = spend.reduce((b, t) => (!b || Number(t.amount) > Number(b.amount) ? t : b), null)
   const days = new Set(transactions.filter((t) => t.created_at && inside({ date: isoOf(new Date(t.created_at)) }, year, month)).map((t) => isoOf(new Date(t.created_at)))).size
   const saveRate = income ? (alloc / income) * 100 : 0

@@ -17,9 +17,10 @@ export default function Sheet({ title, onClose, children, foot }) {
     </div>
   )
 }
-export function NeedSQL() {
+const FILES = { 3: 'migration_v3_tagihan_transfer_notif.sql', 4: 'migration_v4_login_utang_aset.sql' }
+export function NeedSQL({ v = 3 }) {
   return (
     <div className="card notice"><Icon name="warn" size={26} /><div><b>Satu langkah lagi di Supabase</b>
-      <p>Jalankan <code>supabase/migration_v3_tagihan_transfer_notif.sql</code> di SQL Editor, lalu buka ulang aplikasinya. Fitur lama tetap jalan seperti biasa.</p></div></div>
+      <p>Jalankan <code>supabase/{FILES[v]}</code> di SQL Editor, lalu buka ulang aplikasinya. Fitur lama tetap jalan seperti biasa.</p></div></div>
   )
 }

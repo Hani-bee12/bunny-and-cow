@@ -42,7 +42,19 @@ import warn from 'pixelarticons/svg/warning-diamond.svg?raw'
 import arrowDown from 'pixelarticons/svg/arrow-down.svg?raw'
 import arrowUp from 'pixelarticons/svg/arrow-up.svg?raw'
 
-const SET = { home, receipt, target, wallet, menu, chat, camera, paste, transfer, sound, mute, theme, calendar, chart, party, settings, phone, download, plus, trash, pencil, close, check, left, right, down, up, search, bell, coins, heart, fire, inbox, send, repeat, leaf, users, goal, form, copy, warn, arrowDown, arrowUp }
+import lock from 'pixelarticons/svg/lock.svg?raw'
+import user from 'pixelarticons/svg/user.svg?raw'
+import card from 'pixelarticons/svg/credit-card.svg?raw'
+import scale from 'pixelarticons/svg/link.svg?raw'
+import upload from 'pixelarticons/svg/upload.svg?raw'
+import cloud from 'pixelarticons/svg/cloud.svg?raw'
+import scissors from 'pixelarticons/svg/scissors.svg?raw'
+import trophy from 'pixelarticons/svg/trophy.svg?raw'
+import shield from 'pixelarticons/svg/shield.svg?raw'
+import star from 'pixelarticons/svg/star.svg?raw'
+import crown from 'pixelarticons/svg/crown.svg?raw'
+
+const SET = { lock, user, card, scale, upload, cloud, scissors, trophy, shield, star, crown, home, receipt, target, wallet, menu, chat, camera, paste, transfer, sound, mute, theme, calendar, chart, party, settings, phone, download, plus, trash, pencil, close, check, left, right, down, up, search, bell, coins, heart, fire, inbox, send, repeat, leaf, users, goal, form, copy, warn, arrowDown, arrowUp }
 
 export default function Icon({ name, size = 22, className = '' }) {
   return <span className={`icon ${className}`} aria-hidden="true" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: SET[name] || '' }} />

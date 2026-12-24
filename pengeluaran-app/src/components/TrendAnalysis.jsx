@@ -2,7 +2,7 @@ import Sprite from '../world/Sprite'
 import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { formatRupiah, formatRupiahShort, todayISO } from '../lib/format'
-import { PEOPLE, getPerson } from '../config/people'
+import { PEOPLE, ofPerson, splitBoth } from '../config/people'
 
 function isoMonthsAgo(n) {
   const d = new Date()
@@ -34,10 +34,9 @@ export default function TrendAnalysis({ transactions, categories }) {
     const start = new Date(startDate)
     const end = new Date(endDate)
     end.setHours(23, 59, 59, 999)
-    return transactions.filter((t) => {
+    return ofPerson(transactions, personToggle).filter((t) => {
       const d = new Date(t.date)
       if (d < start || d > end) return false
-      if (personToggle !== 'all' && t.person !== personToggle) return false
       return true
     })
   }, [transactions, startDate, endDate, personToggle])
@@ -71,17 +70,20 @@ export default function TrendAnalysis({ transactions, categories }) {
     const personSums = {}
     PEOPLE.forEach((p) => { personSums[p.id] = { income: 0, expense: 0 } })
 
+    for (const t of splitBoth(rangeTx)) {
+      if (!personSums[t.person]) continue
+      if (t.type === 'income') personSums[t.person].income += Number(t.amount)
+      else if (!catMap[t.category_id]?.is_allocation) personSums[t.person].expense += Number(t.amount)
+    }
     for (const t of rangeTx) {
       const cat = catMap[t.category_id]
       const amt = Number(t.amount)
       if (t.type === 'income') {
         income += amt
-        if (t.person && personSums[t.person]) personSums[t.person].income += amt
       } else if (cat?.is_allocation) {
         allocation += amt
       } else {
         expense += amt
-        if (t.person && personSums[t.person]) personSums[t.person].expense += amt
         if (!catSums[cat?.id]) catSums[cat?.id] = { name: cat?.name || 'Lainnya', icon: cat?.icon || '✨', color: cat?.color || '#B0AEC7', value: 0 }
         catSums[cat?.id].value += amt
       }
@@ -97,10 +99,9 @@ export default function TrendAnalysis({ transactions, categories }) {
     const prevEnd = new Date(start.getTime() - 24 * 60 * 60 * 1000)
     const prevStart = new Date(prevEnd.getTime() - lengthMs)
     let prevExpense = 0
-    for (const t of transactions) {
+    for (const t of ofPerson(transactions, personToggle)) {
       const d = new Date(t.date)
       if (d < prevStart || d > prevEnd) continue
-      if (personToggle !== 'all' && t.person !== personToggle) continue
       const cat = catMap[t.category_id]
       if (t.type === 'expense' && !cat?.is_allocation) prevExpense += Number(t.amount)
     }
