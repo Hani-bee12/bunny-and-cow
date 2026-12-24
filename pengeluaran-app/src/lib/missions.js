@@ -1,6 +1,6 @@
 import { jarOf, spendByCategory } from './budget'
 import { billStatus, isAlloc, monthTotals } from './money'
-import { splitBoth } from '../config/people'
+import { isSolo, splitBoth } from '../config/people'
 import { isoOf } from './chatParser'
 
 const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
@@ -26,7 +26,7 @@ export function weekMissions(data, now = new Date()) {
     tagihan: { icon: 'repeat', title: 'Beresin tagihan minggu ini', desc: bills.map((b) => b.name).join(', '), have: bills.filter((b) => b.paid).length, goal: bills.length },
   }
   const w = Math.floor((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) / 864e5 + 3) / 7)
-  const ids = [['rajin', 'sepuluh'][w % 2], ['puasa', 'duo'][w % 2], bills.length && w % 2 === 0 ? 'tagihan' : 'nabung']
+  const ids = [['rajin', 'sepuluh'][w % 2], ['puasa', isSolo() ? 'puasa' : 'duo'][w % 2], bills.length && w % 2 === 0 ? 'tagihan' : 'nabung']
   return { key: from, left: 7 - ((now.getDay() + 6) % 7), list: ids.map((id) => ({ id, ...M[id], done: M[id].have >= M[id].goal })) }
 }
 

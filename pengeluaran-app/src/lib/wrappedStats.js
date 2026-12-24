@@ -1,7 +1,7 @@
 import { inYM, isAlloc } from './money'
 import { isoOf } from './chatParser'
 import { MONTH_NAMES } from './format'
-import { PEOPLE, splitBoth } from '../config/people'
+import { isSolo, PEOPLE, splitBoth } from '../config/people'
 
 const sumOf = (l) => l.reduce((s, t) => s + Number(t.amount), 0)
 
@@ -34,8 +34,9 @@ export function wrappedStats({ transactions, categories }, { mode, year, month }
   const saveRate = income ? (alloc / income) * 100 : 0
   const net = income - expense - alloc
   const top = cats[0]?.name
-  const persona = income && net < 0 ? ['Duo Nekat Tapi Kompak', 'Keluar lebih banyak dari yang masuk, tapi tetap berdua.']
+  let persona = income && net < 0 ? ['Duo Nekat Tapi Kompak', 'Keluar lebih banyak dari yang masuk, tapi tetap berdua.']
     : saveRate >= 20 ? ['Duo Celengan Baja', 'Nabung dulu, baru jajan. Panutan.']
       : { 'Makan di Luar': ['Tim Perut Bahagia', 'Bahagia itu sederhana: makan enak berdua.'], Belanja: ['Duo Keranjang Penuh', 'Kurir paket sudah hafal alamat kalian.'], Hiburan: ['Tim Akhir Pekan', 'Kerja serius, healing lebih serius.'], 'Kebutuhan Pokok': ['Duo Dapur Ngebul', 'Rumah aman, perut kenyang, prioritas jelas.'], Transportasi: ['Tim Jalan Terus', 'Di mana ada jalan, di situ ada kalian.'] }[top] || ['Duo Paling Rapi', 'Semua tercatat, tidak ada yang kabur.']
+  if (isSolo()) persona = [persona[0].replace('Duo', 'Si').replace('Tapi Kompak', 'Tapi Jujur'), persona[1].replace(', tapi tetap berdua', ', tapi semuanya tercatat').replace('makan enak berdua', 'makan enak').replace('alamat kalian', 'alamatmu').replace('di situ ada kalian', 'di situ ada kamu')]
   return { mode, year, month, label: mode === 'month' ? `${MONTH_NAMES[month]} ${year}` : `Tahun ${year}`, count: tx.length, income, expense, alloc, net, before, beforeLabel: mode === 'month' ? MONTH_NAMES[pm] : `${py}`, cats, series, peak, people, big: big && { ...big, cat: catMap[big.category_id] }, days, saveRate, persona }
 }

@@ -2,7 +2,7 @@ import Icon from './Icon'
 import { Fragment, useMemo, useState } from 'react'
 import { isoOf } from '../lib/chatParser'
 import { formatRupiah } from '../lib/format'
-import { getPerson, whoOptions } from '../config/people'
+import { getPerson, isSolo, whoOptions } from '../config/people'
 
 export default function TransactionHistory({ transactions, categories, subcategories, wallets, year, month, onEdit, initialFilters }) {
   const [typeFilter, setTypeFilter] = useState(initialFilters?.type || 'all')
@@ -97,12 +97,12 @@ export default function TransactionHistory({ transactions, categories, subcatego
           <option value="consumptive">Konsumtif saja</option>
           <option value="allocation">Alokasi saja</option>
         </select>
-        <select value={personFilter} onChange={(e) => setPersonFilter(e.target.value)}>
+        {!isSolo() && <select value={personFilter} onChange={(e) => setPersonFilter(e.target.value)}>
           <option value="all">Bunny &amp; Cow</option>
           {whoOptions().map((p) => (
             <option key={p.id} value={p.id}>{p.icon} {p.name}</option>
           ))}
-        </select>
+        </select>}
       </div>
 
       <div className="card">
@@ -128,7 +128,7 @@ export default function TransactionHistory({ transactions, categories, subcatego
                     {cat?.name || 'Tanpa kategori'}
                     {sub ? ` · ${sub.name}` : ''}
                     {cat?.is_allocation && <span className="chip" style={{ background: 'var(--alloc-soft)', color: 'var(--alloc)', marginLeft: 6, fontSize: 10.5, padding: '2px 8px' }}>Alokasi</span>}
-                    {person && (
+                    {person && !isSolo() && (
                       <span className="person-chip" style={{ background: person.color, marginLeft: 6 }}>
                         {person.name}
                       </span>

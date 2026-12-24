@@ -3,13 +3,13 @@ import Icon from './Icon'
 import Sprite from '../world/Sprite'
 import { useEffect, useMemo, useState } from 'react'
 import { todayISO } from '../lib/format'
-import { whoOptions } from '../config/people'
+import { isSolo, whoDefault, whoOptions } from '../config/people'
 import SplitRows, { splitPayload, splitProblem } from './SplitRows'
 
 export default function TransactionForm({ categories, subcategories, wallets, initial, onClose, onSubmit, onDelete }) {
   const isEdit = Boolean(initial?.id)
   const [type, setType] = useState(initial?.type || 'expense')
-  const [person, setPerson] = useState(initial?.person || '')
+  const [person, setPerson] = useState(initial?.person || (isSolo() ? whoDefault() : ''))
   const [amount, setAmount] = useState(initial?.amount ? String(initial.amount) : '')
   const [date, setDate] = useState(initial?.date || todayISO())
   const [categoryId, setCategoryId] = useState(initial?.category_id || '')
@@ -92,7 +92,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
             </div>
           </div>
 
-          <div className="field">
+          {!isSolo() && <div className="field">
             <label>Ini punya siapa?</label>
             <div className="person-picker">
               {whoOptions().map((p) => (
@@ -108,7 +108,7 @@ export default function TransactionForm({ categories, subcategories, wallets, in
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
 
           <div className="field">
             <label>Nominal (Rp)</label>

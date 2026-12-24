@@ -8,7 +8,7 @@ import DraftCard, { draftProblem, toPayload } from './DraftCard'
 import { DEMO } from '../lib/ask'
 import Icon from './Icon'
 import Sprite from '../world/Sprite'
-import { PEOPLE, getPerson } from '../config/people'
+import { PEOPLE, getPerson, isSolo } from '../config/people'
 import { formatRupiah, MONTH_NAMES } from '../lib/format'
 
 const SUGGESTIONS = ['kopi 25rb gopay', 'makan siang 35rb, parkir 5rb', 'gaji 8jt', 'nabung 500rb', 'rekap bulan ini', 'sisa budget makan']
@@ -27,7 +27,7 @@ export default function ChatLogger({ categories, subcategories, wallets, transac
   const [person, setPerson] = useState(store.get('bc_person', 'piggy'))
   const [messages, setMessages] = useState(() => [{
     id: nid(), role: 'bot', kind: 'text',
-    text: 'Ketik kayak lagi chat, foto struk, atau tempel notif bank. Nanti aku catatkan.\nContoh: "kopi 25rb gopay" atau "cow bensin 50k kemarin".',
+    text: 'Ketik kayak lagi chat, foto struk, atau tempel notif bank. Nanti aku catatkan.\nContoh: "kopi 25rb gopay" atau "bensin 50k kemarin".',
   }])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
@@ -194,11 +194,11 @@ export default function ChatLogger({ categories, subcategories, wallets, transac
           <Sprite id={p?.id} size={40} className="bob" />
           <div className="chat-title">
             <h3>Catat cepat</h3>
-            <div className="mini-toggle">
+            {!isSolo() && <div className="mini-toggle">
               {PEOPLE.map((x) => (
                 <button key={x.id} aria-pressed={person === x.id} className={person === x.id ? 'active' : ''} style={person === x.id ? { background: x.color } : {}} onClick={() => changePerson(x.id)}>{x.name}</button>
               ))}
-            </div>
+            </div>}
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="Tutup"><Icon name="close" /></button>
         </div>

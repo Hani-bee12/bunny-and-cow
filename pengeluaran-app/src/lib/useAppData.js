@@ -121,7 +121,7 @@ export function useAppData() {
       // Pasang hasil Racik Budget sekaligus, baru data dibaca ulang
       applyPlan: async (rows, plan, goal) => {
         const must = async (query) => { const { error: e } = await query; if (e) throw isNetError(e) ? new Error(OFFLINE) : e }
-        if (ver.v4) await must(supabase.from('settings').upsert({ key: 'budget', value: plan, updated_at: new Date().toISOString() }, { onConflict: 'key' }))
+        if (ver.v4) await must(supabase.from('settings').upsert({ key: 'budget', value: plan, updated_at: new Date().toISOString() }, { onConflict: box.get('bc_saya', {})?.rumah ? 'household_id,key' : 'key' }))
         else box.set('bc_rencana', plan)
         await Promise.all(rows.map(({ id, ...p }) => must(supabase.from('categories').update(p).eq('id', id))))
         if (goal) await must(supabase.from('goals').insert(goal))
@@ -131,8 +131,8 @@ export function useAppData() {
         for (const t of ['wallets', 'categories', 'subcategories', 'bills', 'debts', 'transactions', 'transfers', 'starting_balances', 'goals', 'assets', 'settings']) {
           const rows = tables[t] || []
           for (let i = 0; i < rows.length; i += 400) {
-            const part = rows.slice(i, i + 400).map((r) => { if (t !== 'starting_balances') return r; const { id: _i, ...x } = r; return x })
-            const { error: e } = await supabase.from(t).upsert(part, { onConflict: t === 'starting_balances' ? 'category_id' : t === 'settings' ? 'key' : 'id' })
+            const part = rows.slice(i, i + 400).map((r) => { const { household_id: _h, ...x } = r; if (t === 'starting_balances') delete x.id; return x })
+            const { error: e } = await supabase.from(t).upsert(part, { onConflict: t === 'starting_balances' ? 'category_id' : t === 'settings' ? (box.get('bc_saya', {})?.rumah ? 'household_id,key' : 'key') : 'id' })
             if (e) throw new Error(`${t}: ${isNetError(e) ? OFFLINE : e.message}`)
           }
         }

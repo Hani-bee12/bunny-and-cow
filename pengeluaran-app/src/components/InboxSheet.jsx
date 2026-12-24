@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Sheet from './Sheet'
 import DraftCard, { draftProblem, toPayload } from './DraftCard'
 import { parseNotif } from '../lib/notif'
+import { parseReceipt } from '../lib/receipt'
 import { isoOf, learn } from '../lib/chatParser'
 import { celebrate, play } from '../lib/sound'
 
@@ -14,9 +15,10 @@ export default function InboxSheet({ inbox, data, onClose, onConnect }) {
   const drafts = useMemo(() => inbox.map((n) => {
     let person = 'piggy'; let wallet
     try { person = localStorage.getItem('bc_person') || person; wallet = localStorage.getItem('bc_wallet') } catch { /* abaikan */ }
-    const it = parseNotif(n.raw, { categories, wallets, defaultPerson: person, defaultWalletId: wallets.some((w) => w.id === wallet) ? wallet : wallets[0]?.id, now: new Date(n.created_at) })
+    const long = n.raw.split('\n').length > 4 // teks hasil tangkapan layar
+    const it = (long ? parseReceipt : parseNotif)(n.raw, { categories, wallets, subcategories, defaultPerson: person, defaultWalletId: wallets.some((w) => w.id === wallet) ? wallet : wallets[0]?.id, now: new Date(n.created_at) })
     return { n, it: it && { ...it, date: it.date || isoOf(new Date(n.created_at)) } }
-  }), [inbox, categories, wallets])
+  }), [inbox, categories, subcategories, wallets])
 
   const save = async (n, it) => {
     const bad = draftProblem(it, categories)

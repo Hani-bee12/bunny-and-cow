@@ -1,8 +1,8 @@
-import Sprite from '../world/Sprite'
+import PersonToggle from './PersonToggle'
 import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { formatRupiah, formatRupiahShort, todayISO } from '../lib/format'
-import { PEOPLE, ofPerson, splitBoth } from '../config/people'
+import { isSolo, PEOPLE, ofPerson, splitBoth } from '../config/people'
 
 function isoMonthsAgo(n) {
   const d = new Date()
@@ -136,22 +136,7 @@ export default function TrendAnalysis({ transactions, categories }) {
           </div>
         </div>
 
-        <div className="person-toggle" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className={personToggle === 'all' ? 'active all' : ''}
-            onClick={() => setPersonToggle('all')}
-          ><Sprite id="piggy" size={20} /><Sprite id="cow" size={20} />Berdua</button>
-          {PEOPLE.map((p) => (
-            <button
-              type="button"
-              key={p.id}
-              className={personToggle === p.id ? 'active' : ''}
-              style={personToggle === p.id ? { background: p.color } : {}}
-              onClick={() => setPersonToggle(p.id)}
-            ><Sprite id={p.id} size={20} />{p.name}</button>
-          ))}
-        </div>
+        <div style={{ marginTop: 12 }}><PersonToggle value={personToggle} onChange={setPersonToggle} /></div>
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
@@ -198,7 +183,7 @@ export default function TrendAnalysis({ transactions, categories }) {
           {insights.topCategory && <div className="ic-sub">{formatRupiah(insights.topCategory.value)}</div>}
         </div>
 
-        <div className="insight-card alloc">
+        {!isSolo() && <div className="insight-card alloc">
           <div className="ic-label">Kontribusi Bunny vs Cow</div>
           <div className="ic-value" style={{ fontSize: 13 }}>
             {PEOPLE.map((p) => (
@@ -208,7 +193,7 @@ export default function TrendAnalysis({ transactions, categories }) {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="insight-card income">
           <div className="ic-label">Transaksi terbesar</div>

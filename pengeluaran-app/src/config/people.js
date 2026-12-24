@@ -8,7 +8,13 @@ export const BOTH = { id: 'both', name: 'Berdua', icon: '💞', color: '#8A5794'
 let bothOn = false // menyala kalau SQL v4 sudah dijalankan
 export const setBothOn = (v) => { bothOn = v }
 export const isBothOn = () => bothOn
-export const whoOptions = () => (bothOn ? [...PEOPLE, BOTH] : PEOPLE)
+let solo = null // id kalau akun ini dipakai sendirian
+export const setSolo = (id) => { solo = id }
+export const isSolo = () => !!solo
+export const persons = () => (solo ? PEOPLE.filter((p) => p.id === solo) : PEOPLE)
+export const canBoth = () => bothOn && !solo
+export const whoOptions = () => (canBoth() ? [...PEOPLE, BOTH] : persons())
+export const whoDefault = () => solo || (bothOn ? 'both' : 'piggy')
 export function getPerson(id) { return [...PEOPLE, BOTH].find((p) => p.id === id) || null }
 
 // Transaksi "Berdua" ditanggung setengah-setengah.

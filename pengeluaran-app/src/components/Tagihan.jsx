@@ -2,7 +2,7 @@ import { ask } from '../lib/ask'
 import { useState } from 'react'
 import Sheet, { NeedSQL } from './Sheet'
 import Icon, { Head } from './Icon'
-import { whoOptions } from '../config/people'
+import { isSolo, whoDefault, whoOptions } from '../config/people'
 import { billStatus } from '../lib/money'
 import { isoOf } from '../lib/chatParser'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
@@ -52,7 +52,7 @@ export function PaySheet({ bill, data, onClose }) {
 }
 
 export function BillForm({ bill, type = 'expense', data, onClose }) {
-  const [f, setF] = useState(bill || { name: '', icon: type === 'income' ? '💼' : '🧾', type, amount: '', due_day: 1, category_id: '', wallet_id: data.wallets[0]?.id || '', person: 'piggy' })
+  const [f, setF] = useState(bill || { name: '', icon: type === 'income' ? '💼' : '🧾', type, amount: '', due_day: 1, category_id: '', wallet_id: data.wallets[0]?.id || '', person: isSolo() ? whoDefault() : 'piggy' })
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const set = (p) => setF((x) => ({ ...x, ...p }))
   const cats = data.categories.filter((c) => c.type === f.type)

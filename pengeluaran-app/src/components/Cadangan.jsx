@@ -19,7 +19,7 @@ export default function Cadangan({ data }) {
   const day = isoOf(new Date())
   const make = () => {
     if (DEMO) return setMsg('Jalan di aplikasi asli.')
-    const tables = Object.fromEntries(TABLES.map((t) => [t, (t === 'transactions' ? data.transactions.filter((x) => !x.pending) : data[t]) || []]))
+    const tables = Object.fromEntries(TABLES.map((t) => [t, ((t === 'transactions' ? data.transactions.filter((x) => !x.pending) : data[t]) || []).map(({ household_id: _h, ...x }) => x)]))
     saveFile(`bunny-cow-cadangan-${day}.json`, JSON.stringify({ app: 'bunny-cow', versi: 4, dibuat: new Date().toISOString(), tables }), 'application/json')
     box.set('bc_cadangan', day); setLast(day); return setMsg('Cadangan terunduh. Simpan di Drive atau email sendiri, ya.')
   }

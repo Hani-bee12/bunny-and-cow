@@ -2,7 +2,7 @@ import { ask } from '../lib/ask'
 import Icon from './Icon'
 import GoalList from './GoalList'
 import Hero from './Hero'
-import Sprite from '../world/Sprite'
+import PersonToggle from './PersonToggle'
 import { useMemo, useState } from 'react'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
 import { PEOPLE, ofPerson } from '../config/people'
@@ -112,22 +112,7 @@ export default function AssetGoals({ transactions, categories, startingBalances,
       {section !== 'goals' && (<>
       <Hero id="assets" label={assetPersonToggle === 'all' ? 'Sudah disisihkan' : `Disisihkan ${PEOPLE.find((p) => p.id === assetPersonToggle)?.name}`} value={assetTotals.reduce((s, c) => s + c.total, 0)} />
 
-      <div className="person-toggle" style={{ marginBottom: 14 }}>
-        <button
-          type="button"
-          className={assetPersonToggle === 'all' ? 'active all' : ''}
-          onClick={() => setAssetPersonToggle('all')}
-        ><Sprite id="piggy" size={20} /><Sprite id="cow" size={20} />Berdua</button>
-        {PEOPLE.map((p) => (
-          <button
-            type="button"
-            key={p.id}
-            className={assetPersonToggle === p.id ? 'active' : ''}
-            style={assetPersonToggle === p.id ? { background: p.color } : {}}
-            onClick={() => setAssetPersonToggle(p.id)}
-          ><Sprite id={p.id} size={20} />{p.name}</button>
-        ))}
-      </div>
+      <PersonToggle value={assetPersonToggle} onChange={setAssetPersonToggle} />
 
       <div className="asset-grid">
         {assetTotals.map((cat) => (

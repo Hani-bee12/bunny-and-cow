@@ -1,4 +1,4 @@
-import { isBothOn } from '../config/people'
+import { canBoth, isSolo } from '../config/people'
 // Parser catatan keuangan bahasa Indonesia santai -> transaksi terstruktur.
 // Contoh: "kopi 25rb gopay", "gaji 8jt", "cow bensin 50k kemarin", "nabung 500rb"
 
@@ -171,7 +171,8 @@ export function parseMessage(text, ctx) {
     let person = defaultPerson
     if (/\bbunny\b|\bbuny\b|\bistri\b|\bbunbun\b/.test(low)) person = 'piggy'
     else if (/\bcow\b|\bsuami\b|\bsapi\b/.test(low)) person = 'cow'
-    if (isBothOn() && (/\bberdua\b|\bbarengan\b|\bpatungan\b/.test(low) || (/\bbunn?y\b/.test(low) && /\bcow\b/.test(low)))) person = 'both'
+    if (isSolo()) person = defaultPerson
+    if (canBoth() && (/\bberdua\b|\bbarengan\b|\bpatungan\b/.test(low) || (/\bbunn?y\b/.test(low) && /\bcow\b/.test(low)))) person = 'both'
 
     const isIncome = INCOME_WORDS.some((w) => hasWord(low, w)) && !/\b(beli|bayar|bayarin)\b/.test(low)
     const type = isIncome ? 'income' : 'expense'

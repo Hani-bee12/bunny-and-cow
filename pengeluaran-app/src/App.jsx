@@ -3,6 +3,8 @@ import { isSupabaseConfigured } from './lib/supabaseClient'
 import { useAppData } from './lib/useAppData'
 import { useAuth } from './auth/useAuth'
 import Gate from './auth/Gate'
+import { invite, takeInvite } from './auth/undang'
+import { setSolo } from './config/people'
 import MonthSwitch from './components/MonthSwitch'
 import Dashboard from './components/Dashboard'
 import TransactionHistory from './components/TransactionHistory'
@@ -35,7 +37,7 @@ const TABS = [
   { id: 'profile', label: 'Aset', icon: 'wallet' },
   { id: 'more', label: 'Lainnya', icon: 'menu' },
 ]
-const TITLES = { theme: 'Tema', phone: 'Sambungkan HP', calendar: 'Kalender', trend: 'Tren', settings: 'Kategori', account: 'Akun & PIN', missions: 'Misi & lencana', remind: 'Pengingat', import: 'Impor mutasi', backup: 'Cadangan' }
+const TITLES = { theme: 'Tema', phone: 'Sambungkan HP', calendar: 'Kalender', trend: 'Tren', settings: 'Kategori', account: 'Akun & pasangan', missions: 'Misi & lencana', remind: 'Pengingat', import: 'Impor mutasi', backup: 'Cadangan' }
 
 // Teks yang dibagikan dari aplikasi lain: ?catat=...
 function takeShared() {
@@ -52,7 +54,7 @@ function SetupGuide() {
         <h2 style={{ marginBottom: 10 }}>Hampir siap!</h2>
         <p style={{ color: 'var(--ink2)', lineHeight: 1.6 }}>
           Aplikasi ini butuh koneksi ke Supabase (database gratis) supaya data pengeluaran &amp; pemasukan
-          kamu tersimpan dan bisa diakses berdua sama suami. Ikuti langkah ini sekali saja:
+          kamu tersimpan dan bisa diakses dari HP mana saja. Ikuti langkah ini sekali saja:
         </p>
         <ol>
           <li>Buat akun gratis di <strong>supabase.com</strong>, lalu buat project baru.</li>
@@ -77,20 +79,23 @@ export default function App() {
 }
 
 applyTheme(savedThemeId())
+takeInvite()
 function Root() {
   const auth = useAuth()
-  return <><AskHost /><Gate auth={auth}><MainApp auth={auth} /></Gate></>
+  return <><AskHost /><Gate auth={auth}><MainApp key={auth.me?.rumah || 'x'} auth={auth} /></Gate></>
 }
 
 function MainApp({ auth }) {
   const data = useAppData()
+  const me = auth.me?.person
+  setSolo(auth.me?.anggota === 1 && !data.transactions.some((t) => t.person && t.person !== me) ? me : null)
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
-  const [tab, setTab] = useState('dashboard')
+  const [tab, setTab] = useState(auth.s === 'in' && invite() ? 'more' : 'dashboard')
   const [part, setPart] = useState('budget')
   const [chapter, setChapter] = useState('wealth')
-  const [page, setPage] = useState(null)
+  const [page, setPage] = useState(auth.s === 'in' && invite() ? 'account' : null)
   const [preset, setPreset] = useState(null)
   const [theme, setThemeState] = useState(savedThemeId)
   const [sound, setSoundState] = useState(soundOn())
@@ -109,7 +114,7 @@ function MainApp({ auth }) {
   }, [])
   // Notif baru dari HP ikut muncul begitu aplikasi dibuka lagi.
   useEffect(() => {
-    const back = () => document.visibilityState === 'visible' && data.refresh()
+    const back = () => { if (document.visibilityState === 'visible') { data.refresh(); auth.check() } }
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
   }, [data.refresh]) // eslint-disable-line react-hooks/exhaustive-deps

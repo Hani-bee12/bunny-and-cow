@@ -4,6 +4,7 @@ import { play } from '../lib/sound'
 import AssetGoals from './AssetGoals'
 import TransferSheet from './TransferSheet'
 import Sheet, { NeedSQL } from './Sheet'
+import { isSolo } from '../config/people'
 import PersonToggle from './PersonToggle'
 import Icon, { Head } from './Icon'
 import Kekayaan, { Investasi } from './Kekayaan'
@@ -71,7 +72,7 @@ export default function Profil({ data, goalActions, chapter, setChapter, onNavig
       {(chapter === 'invest' || chapter === 'things') && <Investasi key={chapter} data={data} invest={chapter === 'invest'} />}
       {(chapter === 'utang' || chapter === 'piutang') && <Utang key={chapter} kind={chapter} data={data} />}
       {chapter === 'wallets' && <>
-        <Hero id="wallets" label={person === 'all' ? 'Total saldo berdua' : 'Arus uang tercatat, di luar saldo awal'} value={total}>
+        <Hero id="wallets" label={person === 'all' ? (isSolo() ? 'Total saldo' : 'Total saldo berdua') : 'Arus uang tercatat, di luar saldo awal'} value={total}>
           <div className="btn-row"><button className="btn btn-light" onClick={() => setMove({})}><Icon name="transfer" size={18} />Pindah uang</button><button className="btn btn-light" onClick={() => setForm('new')}><Icon name="plus" size={18} />Rekening</button></div>
         </Hero>
         <PersonToggle value={person} onChange={setPerson} />

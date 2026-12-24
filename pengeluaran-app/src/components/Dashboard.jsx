@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import CategoryPie from './CategoryPie'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
-import { PEOPLE, ofPerson } from '../config/people'
+import { isSolo, PEOPLE, ofPerson } from '../config/people'
 import { cashTotal, walletBalances, billStatus, inYM, isAlloc } from '../lib/money'
 import PersonToggle from './PersonToggle'
 import { BillRow, PaySheet } from './Tagihan'
@@ -101,7 +101,7 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
   const lead = rows[0].out >= rows[1].out ? rows[0] : rows[1]
 
   const openStory = (d) => {
-    const who = person === 'all' ? 'Bunny & Cow' : PEOPLE.find((p) => p.id === person).name
+    const who = person === 'all' ? (isSolo() ? 'Kamu' : 'Bunny & Cow') : PEOPLE.find((p) => p.id === person).name
     setStory({ ...d, scene: CATEGORY_SCENES[d.name] || { piggy: '✨', cow: '✨' }, image: CATEGORY_CUSTOM_IMAGES[d.name] || null, main: `${who} menghabiskan ${formatRupiah(d.value)} untuk ${d.name}`, sub: (person === 'all' && getBudgetMood(d.value, d.budget, who)?.line) || CATEGORY_QUIPS[d.name] || 'Semoga pengeluarannya selalu bermanfaat ya!' })
   }
   const tile = (cls, icon, label, value, preset) => (
@@ -163,7 +163,7 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
         })}
       </div>
 
-      {person === 'all' && <>
+      {person === 'all' && !isSolo() && <>
         <Head icon="users">Siapa menanggung apa</Head>
         <div className="card">
           <p className="lead">{house > 0 ? <>Rumah tangga keluar <b>{formatRupiahShort(house)}</b>. {lead.p.name} menanggung <b>{Math.round((lead.out / house) * 100)}%</b>.</> : 'Belum ada pengeluaran bulan ini.'}</p>
@@ -185,7 +185,7 @@ export default function Dashboard({ data, year, month, streak = 0, loggedToday =
         <small>Total saldo rekening</small><b className="num big"><CountUp value={total} format={formatRupiah} /></b><small className="go">Lihat rekening <Icon name="right" size={16} /></small>
       </button>
 
-      <button type="button" className="wrap-ticket" onClick={onWrapped}><Sprite id="piggy" size={40} /><span><b>Pasar Malam Wrapped</b><small>8 stan, angkanya punya kalian</small></span><em>Main</em></button>
+      <button type="button" className="wrap-ticket" onClick={onWrapped}><Sprite id="piggy" size={40} /><span><b>Pasar Malam Wrapped</b><small>{isSolo() ? '7 stan, angkanya punyamu' : '8 stan, angkanya punya kalian'}</small></span><em>Main</em></button>
 
       {pay && <PaySheet bill={pay} data={data} onClose={() => setPay(null)} />}
       {story && (

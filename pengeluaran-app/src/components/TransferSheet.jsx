@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Sheet, { NeedSQL } from './Sheet'
 import Icon from './Icon'
-import { PEOPLE } from '../config/people'
+import { persons } from '../config/people'
 import { walletBalances } from '../lib/money'
 import { isoOf } from '../lib/chatParser'
 import { formatRupiah } from '../lib/format'
@@ -31,7 +31,7 @@ export default function TransferSheet({ data, init = {}, onClose }) {
         <div className="field"><label htmlFor="ta">Nominal (Rp)</label><input id="ta" type="number" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
         <div className="field two">
           <div><label htmlFor="td">Tanggal</label><input id="td" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          <div><label htmlFor="tp">Siapa</label><select id="tp" value={person} onChange={(e) => setPerson(e.target.value)}>{PEOPLE.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <div><label htmlFor="tp">Siapa</label><select id="tp" value={person} onChange={(e) => setPerson(e.target.value)}>{persons().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
         </div>
         {from === to && <p className="form-err">Pilih dua rekening yang berbeda.</p>}
         {err && <p className="form-err">{err}</p>}

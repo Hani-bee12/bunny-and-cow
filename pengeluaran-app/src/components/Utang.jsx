@@ -4,7 +4,7 @@ import Sheet from './Sheet'
 import Hero from './Hero'
 import { ask } from '../lib/ask'
 import { celebrate, play } from '../lib/sound'
-import { PEOPLE, whoOptions } from '../config/people'
+import { persons, whoDefault, whoOptions } from '../config/people'
 import { isCredit } from '../lib/money'
 import { dayText, debtList } from '../lib/wealth'
 import { isoOf } from '../lib/chatParser'
@@ -14,7 +14,7 @@ const me = () => { try { return localStorage.getItem('bc_person') || 'piggy' } c
 const cash = (data) => data.wallets.filter((w) => !isCredit(w))
 
 function DebtForm({ data, debt, kind, onClose }) {
-  const [f, setF] = useState(debt ? { ...debt, due_date: debt.due_date || '' } : { kind, name: '', principal: '', due_date: '', person: 'both', wallet: '' })
+  const [f, setF] = useState(debt ? { ...debt, due_date: debt.due_date || '' } : { kind, name: '', principal: '', due_date: '', person: whoDefault(), wallet: '' })
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const set = (p) => setF((x) => ({ ...x, ...p })); const utang = f.kind === 'utang'
   const save = async () => {
@@ -37,7 +37,7 @@ function DebtForm({ data, debt, kind, onClose }) {
         <div><label htmlFor="dp">{debt ? 'Jumlah awal (Rp)' : 'Sisa sekarang (Rp)'}</label><input id="dp" type="number" inputMode="numeric" value={f.principal} onChange={(e) => set({ principal: e.target.value })} /></div>
         <div><label htmlFor="dd">Jatuh tempo (opsional)</label><input id="dd" type="date" value={f.due_date} onChange={(e) => set({ due_date: e.target.value })} /></div>
       </div>
-      <div className="field"><label htmlFor="dw">Tanggungan</label><select id="dw" value={f.person || 'both'} onChange={(e) => set({ person: e.target.value })}>{whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+      <div className="field"><label htmlFor="dw">Tanggungan</label><select id="dw" value={f.person || whoDefault()} onChange={(e) => set({ person: e.target.value })}>{whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
       {!debt && <div className="field"><label htmlFor="dr">{utang ? 'Uangnya baru masuk ke rekening?' : 'Uangnya baru keluar dari rekening?'}</label><select id="dr" value={f.wallet} onChange={(e) => set({ wallet: e.target.value })}><option value="">Tidak, ini sudah lama atau berupa barang</option>{cash(data).map((w) => <option key={w.id} value={w.id}>Ya, {w.name}</option>)}</select></div>}
       {err && <p className="form-err">{err}</p>}
       <button className="btn btn-primary" disabled={busy || !f.name.trim() || !(Number(f.principal) > 0)} onClick={save}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
@@ -71,7 +71,7 @@ function PayDebt({ data, d, onClose }) {
       </div>
       <div className="field two">
         {d.asSpend && <div><label htmlFor="yc">Kategori</label><select id="yc" value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}</select></div>}
-        <div><label htmlFor="yp">Siapa</label><select id="yp" value={person} onChange={(e) => setPerson(e.target.value)}>{(d.asSpend ? whoOptions() : PEOPLE).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div><label htmlFor="yp">Siapa</label><select id="yp" value={person} onChange={(e) => setPerson(e.target.value)}>{(d.asSpend ? whoOptions() : persons()).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
       </div>
       {n > d.left && <p className="form-err">Lebih besar dari sisanya.</p>}{err && <p className="form-err">{err}</p>}
       <button className="btn btn-primary" disabled={busy || !(n > 0) || n > d.left || !wallet} onClick={save}>{busy ? 'Menyimpan…' : 'Catat pembayaran'}</button>

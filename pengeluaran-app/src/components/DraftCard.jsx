@@ -1,5 +1,5 @@
 import Icon from './Icon'
-import { whoOptions } from '../config/people'
+import { isSolo, whoOptions } from '../config/people'
 import SplitRows, { splitPayload, splitProblem } from './SplitRows'
 import { formatRupiah, formatDateID } from '../lib/format'
 import { findTwin } from '../lib/money'
@@ -42,9 +42,9 @@ export default function DraftCard({ it, categories, subcategories, wallets, tran
         <select aria-label="Rekening" disabled={disabled} value={it.wallet_id} onChange={(e) => onChange({ wallet_id: e.target.value })}>
           {wallets.map((w) => <option key={w.id} value={w.id}>{w.icon} {w.name}</option>)}
         </select>
-        <select aria-label="Punya siapa" disabled={disabled} value={it.person} onChange={(e) => onChange({ person: e.target.value })}>
+        {!isSolo() && <select aria-label="Punya siapa" disabled={disabled} value={it.person} onChange={(e) => onChange({ person: e.target.value })}>
           {whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        </select>}
         <input type="date" aria-label="Tanggal" disabled={disabled} value={it.date} onChange={(e) => onChange({ date: e.target.value })} />
       </div>
       {(!disabled || it.parts?.length > 0) && <SplitRows total={it.amount} type={it.type} main={cat?.name} parts={it.parts} categories={categories} subcategories={subcategories} disabled={disabled} onChange={(parts) => onChange({ parts })} />}

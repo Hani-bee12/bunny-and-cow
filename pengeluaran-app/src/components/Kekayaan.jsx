@@ -5,7 +5,7 @@ import Sheet from './Sheet'
 import { ask } from '../lib/ask'
 import { box } from '../lib/net'
 import { play } from '../lib/sound'
-import { whoOptions } from '../config/people'
+import { isSolo, whoDefault, whoOptions } from '../config/people'
 import { ASSET_KINDS, assetCost, assetValue, kindOf, wealth } from '../lib/wealth'
 import { isoOf } from '../lib/chatParser'
 import { formatDateID, formatRupiah, formatRupiahShort } from '../lib/format'
@@ -22,7 +22,7 @@ export default function Kekayaan({ data, onOpen }) {
   const page = (r) => (r.id === 'cash' ? 'wallets' : r.id === 'kartu' ? 'cards' : r.id === 'utang' || r.id === 'piutang' ? r.id : r.id[0] === 'a' ? (ASSET_KINDS.find((k) => `a${k.id}` === r.id)?.invest ? 'invest' : 'things') : 'assets')
   return (
     <div>
-      <Hero id="wealth" label="Total kekayaan berdua" value={w.total}>
+      <Hero id="wealth" label={isSolo() ? 'Total kekayaan' : 'Total kekayaan berdua'} value={w.total}>
         <div className="gems" aria-hidden="true">{Array.from({ length: GEMS }, (_, i) => <i key={i} className={i >= GEMS - owed ? 'owe' : ''} style={{ animationDelay: `${i * 35}ms` }} />)}</div>
         <div className="gems-foot"><small>Punya <b>{formatRupiahShort(w.have)}</b></small><small>Utang <b>{formatRupiahShort(w.owe)}</b></small></div>
       </Hero>
@@ -40,7 +40,7 @@ export default function Kekayaan({ data, onOpen }) {
 }
 
 function AssetForm({ asset, invest, data, onClose }) {
-  const [f, setF] = useState(asset ? { ...asset } : { name: '', kind: invest ? 'emas' : 'kendaraan', qty: '', buy_price: '', price: '', person: 'both' })
+  const [f, setF] = useState(asset ? { ...asset } : { name: '', kind: invest ? 'emas' : 'kendaraan', qty: '', buy_price: '', price: '', person: whoDefault() })
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const set = (p) => setF((x) => ({ ...x, ...p }))
   const k = kindOf(f); const many = !!k.unit
@@ -60,7 +60,7 @@ function AssetForm({ asset, invest, data, onClose }) {
       </div>
       <div className="field two">
         <div><label htmlFor="ap">Harga sekarang{many ? ` per ${k.unit}` : ''} (Rp)</label><input id="ap" type="number" inputMode="decimal" step="any" value={f.price} onChange={(e) => set({ price: e.target.value })} /></div>
-        <div><label htmlFor="aw">Punya</label><select id="aw" value={f.person || 'both'} onChange={(e) => set({ person: e.target.value })}>{whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div><label htmlFor="aw">Punya</label><select id="aw" value={f.person || whoDefault()} onChange={(e) => set({ person: e.target.value })}>{whoOptions().map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
       </div>
       {err && <p className="form-err">{err}</p>}
       <button className="btn btn-primary" disabled={busy || !(Number(f.price) > 0) || (many && !(Number(f.qty) > 0))} onClick={save}>{busy ? 'Menyimpan…' : 'Simpan aset'}</button>

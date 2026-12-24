@@ -12,7 +12,7 @@ export const siteUrl = () => window.location.origin + window.location.pathname
 // Login cukup sekali: sesinya disimpan di HP dan diperpanjang sendiri.
 export function useAuth() {
   const [st, setSt] = useState(() => {
-    if (DEMO) return { s: 'in', me: { person: 'piggy', email: 'contoh' } }
+    if (DEMO) return { s: 'in', me: { person: 'piggy', email: 'contoh', rumah: 'demo', anggota: 2 } }
     const me = box.get(ME, null)
     return me ? { s: 'in', me } : { s: 'load' }
   })
@@ -30,10 +30,12 @@ export function useAuth() {
     }
     if (!session) { box.del(ME, CACHE); return setSt({ s: 'out' }) }
     if (!data) return setSt({ s: 'join', email: session.user.email })
-    const me = { person: data.person, email: session.user.email }
-    if (!box.get(ME, null)) try { localStorage.setItem('bc_person', me.person) } catch { /* abaikan */ }
+    const me = { person: data.person, email: session.user.email, rumah: data.rumah, anggota: data.anggota, plan: data.plan }
+    const old = box.get(ME, null)
+    if (old?.person !== me.person) try { localStorage.setItem('bc_person', me.person) } catch { /* abaikan */ }
+    if (old && old.rumah !== me.rumah) box.del(CACHE) // pindah rumah: salinan lama tidak dipakai lagi
     box.set(ME, me)
-    return setSt((x) => (x.s === 'in' && x.me.person === me.person && x.me.email === me.email ? x : { s: 'in', me }))
+    return setSt((x) => (x.s === 'in' && JSON.stringify(x.me) === JSON.stringify(me) ? x : { s: 'in', me }))
   }, [])
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon'
+import { isSolo } from '../config/people'
 import Sprite from '../world/Sprite'
 import { guessJar, habits, planOf, RECIPES, share } from '../lib/plan'
 import { formatRupiah, formatRupiahShort, MONTH_NAMES } from '../lib/format'
@@ -84,7 +85,7 @@ export default function Racik({ data, onClose, onDone }) {
         <ol className="rail">{STEPS.map(([id, icon, label], i) => <li key={id} className={i < step ? 'done' : i === step ? 'now' : ''}><button type="button" disabled={i > step || !income} aria-current={i === step ? 'step' : undefined} aria-label={label} onClick={() => go(i)}><Icon name={i < step ? 'check' : icon} size={18} />{i === step && label}</button></li>)}</ol>
         <div className="racik-body" ref={body} key={step}>
           {step === 0 && <>
-            <h2>Uang masuk sebulan?</h2><p className="muted">Gabungan Bunny dan Cow. {h.thisMonth ? 'Diambil dari catatan bulan ini.' : h.income ? 'Diambil dari rata-rata catatan kalian.' : 'Isi perkiraannya saja.'}</p>
+            <h2>Uang masuk sebulan?</h2><p className="muted">{isSolo() ? '' : 'Gabungan Bunny dan Cow. '}{h.thisMonth ? 'Diambil dari catatan bulan ini.' : h.income ? 'Diambil dari rata-rata catatan kalian.' : 'Isi perkiraannya saja.'}</p>
             <label className="big-input num">Rp<input inputMode="numeric" aria-label="Uang masuk sebulan" value={idr(income)} placeholder="0" onChange={(e) => setIncome(digits(e.target.value))} /></label>
             <div className="chips wrap">{[...new Set([h.thisMonth, h.income].map((x) => Math.round(x)).filter(Boolean))].map((x) => <button key={x} className={income === x ? 'active' : ''} onClick={() => setIncome(x)}>{x === Math.round(h.thisMonth) ? 'Bulan ini' : 'Rata-rata'} {formatRupiahShort(x)}</button>)}</div>
           </>}

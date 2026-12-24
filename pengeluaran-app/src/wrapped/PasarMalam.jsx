@@ -8,6 +8,7 @@ import { DEMO } from '../lib/ask'
 import { play, buzz } from '../lib/sound'
 import { guessLine, balloonLine, rideLine, tugLine, clawLine, powerLine, LEVELS } from './copy'
 import { drawStrip } from './strip'
+import { isSolo } from '../config/people'
 import './pasar.css'
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -22,7 +23,7 @@ function Loket({ data, cfg, setCfg, tone, setTone, s, next }) {
     <div className="pm-stage">
       <div className={`ticket ${torn ? 'torn' : ''}`}>
         <div className="ticket-main"><div className="ticket-duo"><Sprite id="piggy" size={62} face={false} /><Sprite id="cow" size={62} face={false} /></div><b>{s.label}</b><small>{s.count} catatan siap dimainkan</small></div>
-        <div className="ticket-stub"><span>BERDUA</span></div>
+        <div className="ticket-stub"><span>{isSolo() ? 'SATU' : 'BERDUA'}</span></div>
       </div>
     </div>
     <div className="pm-panel">
@@ -166,9 +167,10 @@ function Foto({ s, again, onClose }) {
   </>
 }
 
-const STALLS = [['Loket', Loket], ['Stan tebak', Tebak], ['Stan balon', Balon], ['Kereta luncur', Coaster], ['Tarik tambang', Tarik], ['Mesin capit', Capit], ['Adu palu', Palu], ['Foto box', Foto]]
+const ALL = [['Loket', Loket], ['Stan tebak', Tebak], ['Stan balon', Balon], ['Kereta luncur', Coaster], ['Tarik tambang', Tarik], ['Mesin capit', Capit], ['Adu palu', Palu], ['Foto box', Foto]]
 
 export default function PasarMalam({ data, onClose }) {
+  const STALLS = isSolo() ? ALL.filter((x) => x[1] !== Tarik) : ALL
   const now = new Date()
   const [cfg, setCfg] = useState({ mode: 'month', year: now.getFullYear(), month: now.getMonth() })
   const [tone, setTone] = useState('manis'); const [i, setI] = useState(0); const [ok, setOk] = useState({}); const [wipe, setWipe] = useState(0)
@@ -178,7 +180,7 @@ export default function PasarMalam({ data, onClose }) {
   useEffect(() => { const key = (e) => { if (e.key === 'Escape') onClose(); if (e.target.type === 'range') return; if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1) }; window.addEventListener('keydown', key); document.body.style.overflow = 'hidden'; return () => { window.removeEventListener('keydown', key); document.body.style.overflow = '' } })
   const [name, Stall] = STALLS[i]
   return (
-    <div className={`pm s${i}`} role="dialog" aria-label="Pasar Malam Wrapped">
+    <div className={`pm s${ALL.indexOf(STALLS[i])}`} role="dialog" aria-label="Pasar Malam Wrapped">
       <div className="pm-in">
         <header><div className="pm-bulbs" aria-label={`Stan ${i + 1} dari ${STALLS.length}`}>{STALLS.map((x, k) => <i key={x[0]} className={k <= i ? 'on' : ''} />)}</div><div className="pm-top"><span>{name}</span><button onClick={onClose} aria-label="Tutup"><Icon name="close" size={22} /></button></div></header>
         <section key={`${i}-${cfg.mode}`}><Stall data={data} cfg={cfg} setCfg={setCfg} tone={tone} setTone={setTone} s={s} next={() => go(i + 1)} done={() => setOk((o) => ({ ...o, [i]: true }))} again={() => { setOk({}); go(0) }} onClose={onClose} /></section>

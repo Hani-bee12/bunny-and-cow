@@ -15,7 +15,7 @@ import Akun from '../auth/Akun'
 
 const MENU = [
   { id: 'theme', icon: 'theme', title: 'Tema', desc: 'Pilih tempat tinggal' },
-  { id: 'account', icon: 'lock', title: 'Akun & PIN', desc: 'Siapa yang bisa masuk' },
+  { id: 'account', icon: 'lock', title: 'Akun & pasangan', desc: 'Undang, PIN, keluar' },
   { id: 'missions', icon: 'trophy', title: 'Misi & lencana', desc: 'Tantangan mingguan' },
   { id: 'remind', icon: 'bell', title: 'Pengingat', desc: 'Pasang di kalender HP' },
   { id: 'phone', icon: 'phone', title: 'Sambungkan HP', desc: 'Notif bank otomatis' },

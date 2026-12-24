@@ -1,6 +1,12 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/hp/:kunci"
+  to = "/.netlify/functions/hp?k=:kunci"
+  status = 200
 
 [[redirects]]
   from = "/*"

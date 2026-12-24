@@ -35,7 +35,7 @@ export default function Misi({ data, streak }) {
       <div className="badge-grid">{list.map((b) => (
         <div key={b.id} className={`badge ${b.done ? 'on' : ''}`}><span><Icon name={b.icon} size={34} /></span><b>{b.name}</b><small>{b.done || b.goal === 1 ? b.desc : `${Math.min(b.have, b.goal)}${b.unit || ''} / ${b.goal}${b.unit || ''}`}</small></div>
       ))}</div>
-      <p className="jar-note">Misi dihitung dari catatan kalian berdua. Bintang yang diambil tersimpan di HP ini.</p>
+      <p className="jar-note">Misi dihitung dari catatan aslimu. Bintang yang diambil tersimpan di HP ini.</p>
     </div>
   )
 }
